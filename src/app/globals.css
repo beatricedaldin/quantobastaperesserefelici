@@ -1,26 +1,54 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  --color-crema: #fff8ef;
+  --color-inchiostro: #2b2440;
+  --color-rosa: #ff4f9a;
+  --color-rosa-chiaro: #ffd6e8;
+  --color-giallo: #ffcf3f;
+  --color-giallo-chiaro: #fff1c2;
+  --color-menta: #2ec4a6;
+  --color-menta-chiaro: #c9f3e9;
+  --color-arancio: #ff7a3d;
+  --color-viola: #7c5cff;
+  --color-viola-chiaro: #e4ddff;
+  --color-cielo: #39a7ff;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fredoka), var(--font-nunito), ui-sans-serif, sans-serif;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --shadow-pop: 4px 4px 0 0 var(--color-inchiostro);
+  --shadow-pop-sm: 2px 2px 0 0 var(--color-inchiostro);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-crema);
+  color: var(--color-inchiostro);
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-inchiostro px-5 py-2.5 font-display font-semibold shadow-pop-sm transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50;
+}
+@utility btn-rosa { @apply btn bg-rosa text-white hover:bg-rosa/90; }
+@utility btn-giallo { @apply btn bg-giallo text-inchiostro hover:bg-giallo/90; }
+@utility btn-menta { @apply btn bg-menta text-inchiostro hover:bg-menta/90; }
+@utility btn-bianco { @apply btn bg-white text-inchiostro hover:bg-crema; }
+@utility btn-piccolo { @apply px-3 py-1.5 text-sm; }
+
+@utility card {
+  @apply rounded-3xl border-2 border-inchiostro bg-white p-5 shadow-pop;
+}
+
+@utility field-label { @apply mb-1 block font-display font-semibold; }
+@utility field-help { @apply mb-1.5 block text-sm text-inchiostro/70; }
+@utility input {
+  @apply w-full rounded-2xl border-2 border-inchiostro/80 bg-white px-4 py-2.5 outline-none transition focus:border-rosa focus:ring-4 focus:ring-rosa/20;
+}
+@utility chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold; }
+
+.squiggle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12' viewBox='0 0 40 12'%3E%3Cpath d='M0 6 Q 10 0 20 6 T 40 6' fill='none' stroke='%23ff4f9a' stroke-width='3'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: bottom;
+  padding-bottom: 0.4em;
 }

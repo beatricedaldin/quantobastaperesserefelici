@@ -1,0 +1,358 @@
+'use server';
+
+import { refresh, updateTag } from 'next/cache';
+import { redirect, unstable_rethrow } from 'next/navigation';
+import { z } from 'zod';
+import { requireAdmin } from '@/lib/auth';
+import { TAG } from '@/lib/data/public';
+import { describe, logError } from '@/lib/log';
+import { romeLocalToIso } from '@/lib/format';
+import {
+  CONTACT_PREFS,
+  DELIVERY_METHODS,
+  PAYMENT_STATUSES,
+  QUESTION_KINDS,
+  REQUEST_SOURCES,
+  REQUEST_STATUSES,
+} from '@/lib/types';
+
+const PHOTO_BUCKET = 'request-photos';
+
+export type ActionResult = { ok: true; at: number } | { ok: false; error: string } | null;
+
+// Gli errori lanciati da una Server Action in produzione arrivano al client senza messaggio:
+// li trasformiamo in un risultato da mostrare nel form. redirect()/notFound() vanno rilanciati.
+// Errore causato da un dato inserito male: si mostra nel form ma non va nel registro errori.
+class UserError extends Error {}
+
+async function run(fn: () => Promise<void>): Promise<ActionResult> {
+  try {
+    await fn();
+    return { ok: true, at: Date.now() };
+  } catch (err) {
+    unstable_rethrow(err);
+    if (err instanceof UserError) return { ok: false, error: err.message };
+    await logError({ source: 'action', error: err });
+    return { ok: false, error: describe(err).message || 'Qualcosa è andato storto' };
+  }
+}
+
+
+const text = (max: number) => z.preprocess((v) => (typeof v === 'string' ? v.trim() : ''), z.string().max(max));
+const nullableText = (max: number) =>
+  z.preprocess((v) => (typeof v === 'string' && v.trim() ? v.trim() : null), z.string().max(max).nullable());
+const nullableMoney = z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() ? Number(v.replace(',', '.')) : null),
+  z.number().min(0).max(100000).nullable(),
+);
+const nullableInt = z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() ? Number(v) : null),
+  z.number().int().min(0).max(1000).nullable(),
+);
+const nullableDate = z.preprocess((v) => (typeof v === 'string' && v ? v : null), z.iso.date().nullable());
+const checkbox = z.preprocess((v) => v === 'on', z.boolean());
+
+function parse<T extends z.ZodType>(schema: T, formData: FormData): z.infer<T> {
+  const result = schema.safeParse(Object.fromEntries(formData));
+  if (!result.success) {
+    const first = result.error.issues[0];
+    throw new UserError(`Campo non valido: ${String(first?.path[0] ?? '')} (${first?.message})`);
+  }
+  return result.data;
+}
+
+// Richieste ----------------------------------------------------------------
+
+const requestEditSchema = z.object({
+  status: z.enum(REQUEST_STATUSES),
+  payment_status: z.enum(PAYMENT_STATUSES),
+  price: nullableMoney,
+  deposit: nullableMoney.transform((v) => v ?? 0),
+  delivery: z.enum(DELIVERY_METHODS),
+  due_date: nullableDate,
+  quantity: z.coerce.number().int().min(1).max(500),
+  source: z.enum(REQUEST_SOURCES),
+  occasion: nullableText(80),
+  shipping_address: nullableText(500),
+  admin_notes: nullableText(5000),
+});
+
+export async function updateRequest(id: string, formData: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const data = parse(requestEditSchema, formData);
+    const { error } = await supabase.from('requests').update(data).eq('id', id);
+    if (error) throw error;
+    refresh();
+  });
+}
+
+const manualRequestSchema = z.object({
+  product_type_id: z.uuid(),
+  customer_name: z.string().trim().min(1).max(100),
+  customer_phone: nullableText(30),
+  customer_email: nullableText(200),
+  customer_instagram: nullableText(60),
+  contact_pref: z.enum(CONTACT_PREFS),
+  city: nullableText(80),
+  source: z.enum(REQUEST_SOURCES),
+  occasion: nullableText(80),
+  due_date: nullableDate,
+  quantity: z.coerce.number().int().min(1).max(500),
+  price: nullableMoney,
+  description: nullableText(5000),
+});
+
+export async function createManualRequest(formData: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const { description, ...data } = parse(manualRequestSchema, formData);
+
+    const { data: product } = await supabase.from('product_types').select('name').eq('id', data.product_type_id).single();
+    if (!product) throw new Error('Creazione non trovata');
+
+    let created: { id: string } | null = null;
+    for (let attempt = 0; attempt < 5 && !created; attempt++) {
+      const { data: row, error } = await supabase
+        .from('requests')
+        .insert({
+          ...data,
+          customer_instagram: data.customer_instagram?.replace(/^@/, '') ?? null,
+          product_name: product.name,
+          status: 'accettata',
+          answers: description ? [{ label: 'Descrizione', value: description }] : [],
+          code: generateCode(),
+          // Consenso raccolto dalla titolare nella conversazione originale (Instagram, WhatsApp, di persona).
+          privacy_consent: true,
+        })
+        .select('id')
+        .single();
+      if (row) created = row;
+      else if (error?.code !== '23505') throw error;
+    }
+    if (!created) throw new Error('Impossibile generare un codice univoco');
+    redirect(`/admin/richieste/${created.id}`);
+  });
+}
+
+export async function deleteRequestPhotos(id: string): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    await removePhotos(supabase, id);
+    refresh();
+  });
+}
+
+export async function deleteRequest(id: string): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    await removePhotos(supabase, id);
+    const { error } = await supabase.from('requests').delete().eq('id', id);
+    if (error) throw error;
+    redirect('/admin/richieste');
+  });
+}
+
+async function removePhotos(supabase: Awaited<ReturnType<typeof requireAdmin>>['supabase'], requestId: string) {
+  const { data: photos } = await supabase.from('request_photos').select('path').eq('request_id', requestId);
+  if (photos?.length) {
+    const { error } = await supabase.storage.from(PHOTO_BUCKET).remove(photos.map((p) => p.path));
+    if (error) throw error;
+    await supabase.from('request_photos').delete().eq('request_id', requestId);
+  }
+  await supabase.from('requests').update({ photos_deleted_at: new Date().toISOString() }).eq('id', requestId);
+}
+
+function generateCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(5));
+  return `QB-${Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('')}`;
+}
+
+// Eventi --------------------------------------------------------------------
+
+const eventSchema = z.object({
+  title: z.string().trim().min(1).max(150),
+  description: text(3000),
+  location_name: text(150),
+  address: text(300),
+  city: text(100),
+  starts_at: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/, 'Data di inizio obbligatoria'),
+  ends_at: z.string().optional(),
+  link: z.preprocess((v) => (typeof v === 'string' && v.trim() ? v.trim() : null), z.url().nullable()),
+  live_portraits: checkbox,
+  published: checkbox,
+});
+
+export async function saveEvent(id: string | null, formData: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const { starts_at, ends_at, ...rest } = parse(eventSchema, formData);
+    const row = {
+      ...rest,
+      starts_at: romeLocalToIso(starts_at),
+      ends_at: ends_at ? romeLocalToIso(ends_at) : null,
+    };
+    const { error } = id
+      ? await supabase.from('events').update(row).eq('id', id)
+      : await supabase.from('events').insert(row);
+    if (error) throw error;
+    updateTag(TAG.events);
+    redirect('/admin/eventi');
+  });
+}
+
+export async function deleteEvent(id: string): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const { error } = await supabase.from('events').delete().eq('id', id);
+    if (error) throw error;
+    updateTag(TAG.events);
+    redirect('/admin/eventi');
+  });
+}
+
+// Creazioni e domande ---------------------------------------------------------
+
+const productSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]+$/, 'Solo lettere minuscole, numeri e trattini'),
+  emoji: text(8),
+  description: text(1000),
+  price_from: nullableMoney,
+  lead_time_days: nullableInt,
+  max_photos: z.coerce.number().int().min(0).max(10),
+  photo_hint: text(500),
+  sort: z.coerce.number().int(),
+  active: checkbox,
+});
+
+export async function saveProduct(id: string | null, formData: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const row = parse(productSchema, formData);
+    const { data, error } = id
+      ? await supabase.from('product_types').update(row).eq('id', id).select('id').single()
+      : await supabase.from('product_types').insert(row).select('id').single();
+    if (error) throw error.code === '23505' ? new UserError('Esiste già una creazione con questo indirizzo (slug)') : error;
+    updateTag(TAG.products);
+    if (!id) redirect(`/admin/creazioni/${data.id}`);
+  });
+}
+
+export async function deleteProduct(id: string): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const { error } = await supabase.from('product_types').delete().eq('id', id);
+    if (error) throw error;
+    updateTag(TAG.products);
+    redirect('/admin/creazioni');
+  });
+}
+
+const questionSchema = z.object({
+  label: z.string().trim().min(1).max(200),
+  help: text(500),
+  kind: z.enum(QUESTION_KINDS),
+  options: z.preprocess(
+    (v) =>
+      typeof v === 'string'
+        ? v
+            .split('\n')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [],
+    z.array(z.string().max(100)).max(30),
+  ),
+  required: checkbox,
+  sort: z.coerce.number().int(),
+});
+
+export async function saveQuestion(productId: string, questionId: string | null, formData: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const row = parse(questionSchema, formData);
+    if ((row.kind === 'select' || row.kind === 'multiselect') && row.options.length < 2) {
+      throw new UserError('Per una domanda a scelta servono almeno due opzioni');
+    }
+    const { error } = questionId
+      ? await supabase.from('product_questions').update(row).eq('id', questionId)
+      : await supabase.from('product_questions').insert({ ...row, product_type_id: productId });
+    if (error) throw error;
+    updateTag(TAG.products);
+  });
+}
+
+export async function deleteQuestion(questionId: string): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const { error } = await supabase.from('product_questions').delete().eq('id', questionId);
+    if (error) throw error;
+    updateTag(TAG.products);
+  });
+}
+
+// Impostazioni ------------------------------------------------------------------
+
+const settingsSchema = z.object({
+  accepting_requests: checkbox,
+  closed_message: text(500),
+  whatsapp_number: nullableText(30),
+  instagram_handle: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() ? v.trim().replace(/^@/, '') : null),
+    z.string().max(60).nullable(),
+  ),
+  contact_email: nullableText(200),
+  about_title: text(120),
+  about_text: text(3000),
+  photo_retention_days: z.coerce.number().int().min(1).max(365),
+});
+
+export async function saveSettings(formData: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const row = parse(settingsSchema, formData);
+    const { error } = await supabase
+      .from('settings')
+      .update({ ...row, updated_at: new Date().toISOString() })
+      .eq('id', true);
+    if (error) throw error;
+    updateTag(TAG.settings);
+  });
+}
+
+// Registro errori -------------------------------------------------------------
+
+export async function resolveLog(id: string): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const { error } = await supabase.from('error_logs').update({ resolved_at: new Date().toISOString() }).eq('id', id);
+    if (error) throw error;
+    refresh();
+  });
+}
+
+export async function resolveAllLogs(): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const { error } = await supabase
+      .from('error_logs')
+      .update({ resolved_at: new Date().toISOString() })
+      .is('resolved_at', null);
+    if (error) throw error;
+    refresh();
+  });
+}
+
+export async function deleteResolvedLogs(): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const { error } = await supabase.from('error_logs').delete().not('resolved_at', 'is', null);
+    if (error) throw error;
+    refresh();
+  });
+}

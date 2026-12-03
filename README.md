@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Quanto basta per essere felici
 
-## Getting Started
+Sito e pannello di gestione per creazioni dipinte a mano: presentazione, eventi e mercatini, richieste guidate con
+foto, gestione ordini e pagamenti, statistiche, registro errori.
 
-First, run the development server:
+Next.js 16 (App Router, Cache Components) + Supabase (Postgres, Auth, Storage).
+
+## Struttura
+
+| Percorso | Cosa |
+| --- | --- |
+| `src/app/(sito)` | Sito pubblico: home, `/eventi`, `/richiesta`, `/richiesta/[slug]`, `/privacy` |
+| `src/app/admin` | Pannello (login con Supabase Auth, solo utenti nella tabella `admins`) |
+| `src/app/api/cron` | Job giornaliero: cancella foto scadute, pulisce il registro errori, tiene sveglio Supabase |
+| `src/instrumentation.ts` | Manda gli errori lato server nel registro (`error_logs`) |
+| `supabase/migrations` | Schema del database, da eseguire in ordine |
+
+I dati pubblici (impostazioni, creazioni, eventi) sono in cache (`'use cache'` + `cacheTag`) e vengono invalidati
+dalle azioni del pannello con `updateTag`. Le pagine admin leggono la sessione dentro `<Suspense>`.
+
+## Configurazione Supabase
+
+1. **SQL Editor**: eseguire in ordine i file in `supabase/migrations/`.
+2. **Authentication → Sign In / Providers**: disattivare "Allow new users to sign up".
+3. **Authentication → Users → Add user**: creare gli account (spuntare "Auto confirm"), poi abilitarli al pannello:
+   ```sql
+   insert into admins (user_id)
+   select id from auth.users where email in ('lei@example.com', 'tu@example.com');
+   ```
+4. **Project Settings → API Keys**: copiare in `.env.local` l'URL del progetto, la publishable key
+   (`NEXT_PUBLIC_SUPABASE_ANON_KEY`) e la secret key (`SUPABASE_SERVICE_ROLE_KEY`). Vedi `.env.example`.
+
+## Sviluppo
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+La build legge le creazioni dal database (`generateStaticParams`), quindi serve un Supabase raggiungibile con lo
+schema già applicato.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy (Vercel)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Variabili d'ambiente: le stesse di `.env.local`, con `NEXT_PUBLIC_SITE_URL` impostato al dominio vero.
+- `CRON_SECRET`: Vercel lo usa da solo per chiamare `/api/cron` ogni notte (vedi `vercel.json`).
+- Notifiche email (facoltative): `RESEND_API_KEY`, `NOTIFY_EMAIL_TO`, `NOTIFY_EMAIL_FROM`.
 
-## Learn More
+## GitHub Actions
 
-To learn more about Next.js, take a look at the following resources:
+| Workflow | Quando | Secret |
+| --- | --- | --- |
+| `backup.yml` | lunedì, `pg_dump` dello schema `public` come artifact (90 giorni) | `SUPABASE_DB_URL` |
+| `keepalive.yml` | ogni 3 giorni, ping di riserva contro la sospensione del piano gratuito | `SUPABASE_URL`, `SUPABASE_ANON_KEY` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Privacy
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Le foto dei clienti stanno nel bucket privato `request-photos`, visibili solo agli admin tramite URL firmati di un'ora,
+e vengono cancellate `photo_retention_days` giorni dopo la consegna (Impostazioni). Il testo in `/privacy` è una base:
+va completato con i dati della titolare.
