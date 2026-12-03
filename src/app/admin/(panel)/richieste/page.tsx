@@ -70,45 +70,43 @@ async function RequestList({ searchParams }: Pick<PageProps<'/admin/richieste'>,
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
         {TABS.map((t) => (
           <Link
             key={t.key}
             href={`/admin/richieste?stato=${t.key}`}
-            className={`rounded-full border-2 border-inchiostro px-4 py-1.5 text-sm font-semibold ${
-              t.key === tab.key && !unpaidOnly ? 'bg-inchiostro text-white' : 'bg-white'
-            }`}
+            aria-current={t.key === tab.key && !unpaidOnly ? 'page' : undefined}
+            className={t.key === tab.key && !unpaidOnly ? 'tab-attiva' : 'tab-spenta'}
           >
-            {t.label} <span className="opacity-60">{countFor(t.statuses)}</span>
+            {t.label} <span className="font-normal tabular-nums">{countFor(t.statuses)}</span>
           </Link>
         ))}
         <Link
           href="/admin/richieste?pagamento=da-incassare"
-          className={`rounded-full border-2 border-inchiostro px-4 py-1.5 text-sm font-semibold ${
-            unpaidOnly ? 'bg-inchiostro text-white' : 'bg-white'
-          }`}
+          aria-current={unpaidOnly ? 'page' : undefined}
+          className={unpaidOnly ? 'tab-attiva' : 'tab-spenta'}
         >
-          💶 Da incassare
+          Da incassare
         </Link>
       </div>
 
       <form className="flex gap-2">
         {!unpaidOnly && <input type="hidden" name="stato" value={tab.key} />}
         {unpaidOnly && <input type="hidden" name="pagamento" value="da-incassare" />}
-        <input name="q" defaultValue={q} placeholder="Cerca per nome, codice o creazione" className="input" />
+        <input name="q" type="search" aria-label="Cerca tra le richieste" defaultValue={q} placeholder="Cerca per nome, codice o creazione" className="input min-w-0" />
         <button className="btn-bianco">Cerca</button>
       </form>
 
       {rows.length === 0 ? (
-        <p className="card text-center text-inchiostro/60">Niente qui 🌈</p>
+        <p className="card text-center text-inchiostro/70">Nessuna richiesta in questa vista.</p>
       ) : (
         <ul className="grid gap-3">
           {rows.map((r) => (
             <li key={r.id}>
-              <Link href={`/admin/richieste/${r.id}`} className="card block p-4 hover:-translate-y-0.5">
+              <Link href={`/admin/richieste/${r.id}`} className="card card-link block p-4!">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-display font-bold">{r.customer_name}</span>
-                  <span className="text-sm text-inchiostro/60">{r.code}</span>
+                  <span className="font-display text-lg font-medium">{r.customer_name}</span>
+                  <span className="text-sm text-inchiostro/70">{r.code}</span>
                   <span className="ml-auto flex gap-1.5">
                     <StatusChip status={r.status} />
                     <PaymentChip status={r.payment_status} />

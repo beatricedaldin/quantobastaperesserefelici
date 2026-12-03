@@ -1,3 +1,7 @@
 export default function Loading() {
-  return <p className="mx-auto max-w-2xl px-4 py-12 font-display text-xl">Un attimo…</p>;
+  return (
+    <p role="status" className="mx-auto max-w-2xl px-5 py-16 font-display text-2xl italic">
+      Un attimo…
+    </p>
+  );
 }

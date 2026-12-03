@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { Fredoka, Nunito } from 'next/font/google';
+import { Figtree, Fraunces } from 'next/font/google';
 import { ErrorReporter } from '@/components/error-reporter';
 import './globals.css';
 
-const fredoka = Fredoka({ variable: '--font-fredoka', subsets: ['latin'] });
-const nunito = Nunito({ variable: '--font-nunito', subsets: ['latin'] });
+const titoli = Fraunces({ variable: '--font-titoli', subsets: ['latin'], style: ['normal', 'italic'], axes: ['opsz', 'SOFT'] });
+const testo = Figtree({ variable: '--font-testo', subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: {
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="it" className={`${fredoka.variable} ${nunito.variable} h-full antialiased`}>
+    <html lang="it" className={`${titoli.variable} ${testo.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <ErrorReporter />
         {children}

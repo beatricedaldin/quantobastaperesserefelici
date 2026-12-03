@@ -25,7 +25,7 @@ export const instant = false;
 export default function RequestDetailPage({ params }: PageProps<'/admin/richieste/[id]'>) {
   return (
     <>
-      <Link href="/admin/richieste" className="mb-4 inline-block font-semibold underline">
+      <Link href="/admin/richieste" className="mb-4 link inline-block text-sm">
         ← Richieste
       </Link>
       <Suspense fallback={<Loading />}>
@@ -50,16 +50,16 @@ async function RequestDetail({ params }: Pick<PageProps<'/admin/richieste/[id]'>
     : { data: [] };
   const photoUrls = (signed ?? []).map((s) => s.signedUrl).filter((u): u is string => !!u);
 
-  const wa = whatsAppLink(r.customer_phone, `Ciao ${r.customer_name.split(' ')[0]}! Ti scrivo per la tua richiesta ${r.code} (${r.product_name}) 🎨`);
+  const wa = whatsAppLink(r.customer_phone, `Ciao ${r.customer_name.split(' ')[0]}! Ti scrivo per la tua richiesta ${r.code} (${r.product_name})`);
   const answers = Array.isArray(r.answers) ? r.answers : [];
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
-      <div className="grid content-start gap-6">
+      <div className="grid min-w-0 content-start gap-6">
         <section className="card">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-3xl font-bold">{r.customer_name}</h1>
-            <span className="text-inchiostro/60">{r.code}</span>
+            <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">{r.customer_name}</h1>
+            <span className="text-inchiostro/70">{r.code}</span>
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
             <StatusChip status={r.status} />
@@ -94,7 +94,7 @@ async function RequestDetail({ params }: Pick<PageProps<'/admin/richieste/[id]'>
               </a>
             )}
             {r.customer_instagram && (
-              <a href={`https://instagram.com/${r.customer_instagram}`} target="_blank" rel="noreferrer" className="btn-bianco btn-piccolo">
+              <a href={`https://instagram.com/${encodeURIComponent(r.customer_instagram)}`} target="_blank" rel="noreferrer" className="btn-bianco btn-piccolo">
                 Instagram
               </a>
             )}
@@ -121,14 +121,14 @@ async function RequestDetail({ params }: Pick<PageProps<'/admin/richieste/[id]'>
               </>
             )}
             <dt className="font-semibold">Pubblicazione</dt>
-            <dd>{r.publish_consent ? '✅ Può pubblicare la foto del lavoro finito' : '🚫 Non pubblicare'}</dd>
+            <dd>{r.publish_consent ? 'Può pubblicare la foto del lavoro finito' : 'Non pubblicare'}</dd>
           </dl>
         </section>
 
         <section className="card">
-          <h2 className="mb-3 font-display text-xl font-bold">Cosa ha chiesto</h2>
+          <h2 className="mb-3 font-display text-xl font-medium">Cosa ha chiesto</h2>
           {answers.length === 0 && !r.customer_notes ? (
-            <p className="text-inchiostro/60">Nessun dettaglio.</p>
+            <p className="text-inchiostro/70">Nessun dettaglio.</p>
           ) : (
             <dl className="grid gap-3">
               {answers.map((a, i) => (
@@ -149,7 +149,7 @@ async function RequestDetail({ params }: Pick<PageProps<'/admin/richieste/[id]'>
 
         <section className="card">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-xl font-bold">Foto ({photoUrls.length})</h2>
+            <h2 className="font-display text-xl font-medium">Foto ({photoUrls.length})</h2>
             {photoUrls.length > 0 && (
               <ConfirmAction
                 action={deleteRequestPhotos.bind(null, r.id)}
@@ -159,7 +159,7 @@ async function RequestDetail({ params }: Pick<PageProps<'/admin/richieste/[id]'>
             )}
           </div>
           {photoUrls.length === 0 ? (
-            <p className="text-inchiostro/60">
+            <p className="text-inchiostro/70">
               {r.photos_deleted_at ? `Foto cancellate il ${formatDate(r.photos_deleted_at)}.` : 'Nessuna foto.'}
             </p>
           ) : (
@@ -168,7 +168,7 @@ async function RequestDetail({ params }: Pick<PageProps<'/admin/richieste/[id]'>
                 <li key={url}>
                   <a href={url} target="_blank" rel="noreferrer">
                     {/* eslint-disable-next-line @next/next/no-img-element -- URL firmati e temporanei di Supabase */}
-                    <img src={url} alt={`Foto ${i + 1}`} className="aspect-square w-full rounded-2xl border-2 border-inchiostro object-cover" />
+                    <img src={url} alt={`Foto ${i + 1}`} className="aspect-square w-full rounded-xl border border-inchiostro/20 object-cover" />
                   </a>
                 </li>
               ))}
@@ -179,7 +179,7 @@ async function RequestDetail({ params }: Pick<PageProps<'/admin/richieste/[id]'>
 
       <aside className="grid content-start gap-6">
         <section className="card bg-giallo-chiaro">
-          <h2 className="mb-4 font-display text-xl font-bold">Gestione</h2>
+          <h2 className="mb-4 font-display text-xl font-medium">Gestione</h2>
           <ActionForm action={updateRequest.bind(null, r.id)}>
             <Labeled label="Stato">
               <select name="status" defaultValue={r.status} className="input">

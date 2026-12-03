@@ -13,7 +13,7 @@ export const instant = false;
 export default function NewRequestPage() {
   return (
     <>
-      <Link href="/admin/richieste" className="mb-4 inline-block font-semibold underline">
+      <Link href="/admin/richieste" className="mb-4 link inline-block text-sm">
         ← Richieste
       </Link>
       <PageTitle>Aggiungi una richiesta</PageTitle>

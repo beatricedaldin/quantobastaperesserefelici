@@ -2,8 +2,10 @@
 
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { PHOTO_UPLOAD } from '@/lib/features';
 import { logError } from '@/lib/log';
 import { notifyOwner } from '@/lib/notify';
+import { allowAction } from '@/lib/rate-limit';
 import { createServiceClient } from '@/lib/supabase/service';
 import { CONTACT_PREFS, type Answer, type ProductWithQuestions } from '@/lib/types';
 
@@ -26,7 +28,10 @@ const baseSchema = z
     contact_pref: z.enum(CONTACT_PREFS),
     customer_phone: optionalText(30),
     customer_email: z.preprocess(emptyToNull, z.email('Email non valida').max(200).nullable()),
-    customer_instagram: optionalText(60),
+    customer_instagram: z.preprocess(
+      (v) => (typeof v === 'string' ? v.trim().replace(/^@/, '') || null : v),
+      z.string().regex(/^[A-Za-z0-9._]{1,30}$/, 'Nome profilo non valido').nullable(),
+    ),
     city: optionalText(80),
     occasion: optionalText(80),
     due_date: z.preprocess(emptyToNull, z.iso.date().nullable()),
@@ -47,6 +52,11 @@ const baseSchema = z
 export async function submitRequest(_prev: SubmitState, formData: FormData): Promise<SubmitState> {
   // Campo trappola nascosto: i bot lo compilano, le persone no.
   if (formData.get('sito_web')) return { status: 'ok', code: 'QB-OK' };
+
+  // 5 richieste l'ora per IP; il blocco arriva prima di qualsiasi scrittura su DB o storage.
+  if (!(await allowAction('richiesta', 5, 3600))) {
+    return { status: 'error', message: 'Hai già inviato diverse richieste. Riprova tra un po\' o scrivimi direttamente.' };
+  }
 
   const parsed = baseSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return validationError(parsed.error);
@@ -70,10 +80,15 @@ export async function submitRequest(_prev: SubmitState, formData: FormData): Pro
   const fieldErrors: Record<string, string> = {};
   const answers = collectAnswers(product, formData, fieldErrors);
 
-  const photos = formData.getAll('photos').filter((f): f is File => f instanceof File && f.size > 0);
+  const photos = PHOTO_UPLOAD
+    ? formData.getAll('photos').filter((f): f is File => f instanceof File && f.size > 0)
+    : [];
   if (photos.length > product.max_photos) fieldErrors.photos = `Puoi caricare al massimo ${product.max_photos} foto`;
   if (photos.some((f) => f.size > MAX_PHOTO_BYTES)) fieldErrors.photos = 'Una delle foto è troppo pesante (max 5 MB)';
   if (photos.some((f) => !PHOTO_TYPES.includes(f.type))) fieldErrors.photos = 'Le foto devono essere JPG, PNG o WebP';
+  else if (!(await Promise.all(photos.map(matchesDeclaredType))).every(Boolean)) {
+    fieldErrors.photos = 'Una delle foto non è un\'immagine valida';
+  }
 
   if (Object.keys(fieldErrors).length) {
     return { status: 'error', message: 'Controlla i campi evidenziati.', fieldErrors };
@@ -87,7 +102,7 @@ export async function submitRequest(_prev: SubmitState, formData: FormData): Pro
     customer_name: data.customer_name,
     customer_email: data.customer_email,
     customer_phone: data.customer_phone,
-    customer_instagram: data.customer_instagram?.replace(/^@/, '') ?? null,
+    customer_instagram: data.customer_instagram,
     contact_pref: data.contact_pref,
     city: data.city,
     occasion: data.occasion,
@@ -129,7 +144,7 @@ export async function submitRequest(_prev: SubmitState, formData: FormData): Pro
       `${data.customer_name} ha chiesto: ${product.name} (x${data.quantity})`,
       data.occasion && `Occasione: ${data.occasion}`,
       data.due_date && `Serve entro: ${data.due_date}`,
-      `Foto: ${uploadedPaths.length}`,
+      PHOTO_UPLOAD ? `Foto: ${uploadedPaths.length}` : 'Foto: arriveranno su WhatsApp o Instagram con il codice',
       '',
       ...answers.map((a) => `${a.label}: ${a.value}`),
       '',
@@ -192,6 +207,16 @@ async function insertWithUniqueCode(db: ReturnType<typeof createServiceClient>, 
     }
   }
   return null;
+}
+
+// Il MIME type arriva dal browser: si confronta con la firma reale nei primi byte del file.
+async function matchesDeclaredType(file: File) {
+  const b = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const ascii = (from: number, to: number) => String.fromCharCode(...b.slice(from, to));
+  if (file.type === 'image/jpeg') return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  if (file.type === 'image/png') return b[0] === 0x89 && ascii(1, 4) === 'PNG';
+  if (file.type === 'image/webp') return ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP';
+  return false;
 }
 
 function generateCode() {

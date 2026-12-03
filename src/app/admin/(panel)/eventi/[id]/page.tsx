@@ -13,7 +13,7 @@ export const instant = false;
 export default function EventEditPage({ params }: PageProps<'/admin/eventi/[id]'>) {
   return (
     <>
-      <Link href="/admin/eventi" className="mb-4 inline-block font-semibold underline">
+      <Link href="/admin/eventi" className="mb-4 link inline-block text-sm">
         ← Eventi
       </Link>
       <Suspense fallback={<Loading />}>
@@ -74,7 +74,7 @@ async function EventEditor({ params }: Pick<PageProps<'/admin/eventi/[id]'>, 'pa
           <Labeled label="Link (facoltativo)" help="Pagina dell'evento, post Instagram…">
             <input name="link" type="url" defaultValue={event?.link ?? ''} className="input" placeholder="https://" />
           </Labeled>
-          <Check name="live_portraits" label="✏️ Faccio ritrattini dal vivo" defaultChecked={event?.live_portraits} />
+          <Check name="live_portraits" label="Faccio ritrattini dal vivo" defaultChecked={event?.live_portraits} />
           <Check name="published" label="Visibile sul sito" defaultChecked={event?.published ?? true} />
         </ActionForm>
       </div>

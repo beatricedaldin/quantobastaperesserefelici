@@ -1,6 +1,21 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "DENY" },
+  // Solo frame-ancestors e form-action: una CSP completa richiederebbe un nonce per richiesta,
+  // che renderebbe dinamiche tutte le pagine oggi prerenderizzate.
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
@@ -11,6 +26,8 @@ const nextConfig: NextConfig = {
     },
   },
   turbopack: {
+    // Fissa la radice al progetto: in /Users/dinamo c'è un pnpm-workspace.yaml che altrimenti entra nel rilevamento.
+    root: path.join(__dirname),
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

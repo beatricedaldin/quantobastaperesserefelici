@@ -49,20 +49,20 @@ async function EventList() {
 function EventGroup({ title, events, empty, muted }: { title: string; events: EventItem[]; empty: string; muted?: boolean }) {
   return (
     <section>
-      <h2 className="mb-3 font-display text-xl font-bold">{title}</h2>
+      <h2 className="mb-3 font-display text-xl font-medium">{title}</h2>
       {events.length === 0 ? (
-        <p className="text-inchiostro/60">{empty}</p>
+        <p className="text-inchiostro/70">{empty}</p>
       ) : (
-        <ul className={`grid gap-3 ${muted ? 'opacity-70' : ''}`}>
+        <ul className={`grid gap-3 ${muted ? '[&_a]:bg-transparent' : ''}`}>
           {events.map((e) => (
             <li key={e.id}>
-              <Link href={`/admin/eventi/${e.id}`} className="card flex flex-wrap items-center gap-3 p-4 hover:-translate-y-0.5">
-                <span className="w-44 font-display font-bold">{formatDateTime(e.starts_at)}</span>
+              <Link href={`/admin/eventi/${e.id}`} className="card flex flex-wrap items-center gap-3 p-4 card-link">
+                <span className="w-full sm:w-52 font-display text-lg font-medium">{formatDateTime(e.starts_at)}</span>
                 <span className="flex-1">
                   {e.title}
-                  {e.city && <span className="text-inchiostro/60"> · {e.city}</span>}
+                  {e.city && <span className="text-inchiostro/70"> · {e.city}</span>}
                 </span>
-                {e.live_portraits && <span className="chip bg-rosa-chiaro text-rosa">✏️ Live</span>}
+                {e.live_portraits && <span className="chip bg-rosa-chiaro text-rosa">Dal vivo</span>}
                 {!e.published && <span className="chip bg-inchiostro/10">Bozza</span>}
               </Link>
             </li>

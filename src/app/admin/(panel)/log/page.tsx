@@ -65,13 +65,13 @@ async function LogList({ searchParams }: Pick<PageProps<'/admin/log'>, 'searchPa
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href="/admin/log"
-          className={`rounded-full border-2 border-inchiostro px-4 py-1.5 text-sm font-semibold ${showResolved ? 'bg-white' : 'bg-inchiostro text-white'}`}
+          className={showResolved ? 'tab-spenta' : 'tab-attiva'}
         >
           Da guardare
         </Link>
         <Link
           href="/admin/log?vista=risolti"
-          className={`rounded-full border-2 border-inchiostro px-4 py-1.5 text-sm font-semibold ${showResolved ? 'bg-inchiostro text-white' : 'bg-white'}`}
+          className={showResolved ? 'tab-attiva' : 'tab-spenta'}
         >
           Risolti
         </Link>
@@ -86,17 +86,17 @@ async function LogList({ searchParams }: Pick<PageProps<'/admin/log'>, 'searchPa
       </div>
 
       {logs.length === 0 ? (
-        <p className="card text-center text-inchiostro/60">{showResolved ? 'Nessun errore risolto.' : 'Nessun errore. Tutto liscio ✨'}</p>
+        <p className="card text-center text-inchiostro/70">{showResolved ? 'Nessun errore risolto.' : 'Nessun errore. Tutto in ordine.'}</p>
       ) : (
         <ul className="grid gap-3">
           {logs.map((l) => {
             const info = SOURCE_INFO[l.source] ?? { label: l.source, color: 'bg-inchiostro/10' };
             return (
-              <li key={l.id} className="card p-4">
+              <li key={l.id} className="card min-w-0 p-4!">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`chip ${info.color} text-inchiostro`}>{info.label}</span>
                   {l.occurrences > 1 && <span className="chip bg-rosa text-white">×{l.occurrences}</span>}
-                  <span className="text-sm text-inchiostro/60">ultima volta {formatDateTime(l.last_seen_at)}</span>
+                  <span className="text-sm text-inchiostro/70">ultima volta {formatDateTime(l.last_seen_at)}</span>
                   {!l.resolved_at && (
                     <span className="ml-auto">
                       <ConfirmAction action={resolveLog.bind(null, l.id)} label="Risolto" confirmText="Segnare questo errore come risolto?" />

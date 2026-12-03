@@ -1,7 +1,6 @@
 import { formatDate, formatTime } from '@/lib/format';
+import { tinta } from '@/components/disegni';
 import type { EventItem } from '@/lib/types';
-
-const ACCENTS = ['bg-giallo', 'bg-menta', 'bg-rosa', 'bg-viola', 'bg-arancio', 'bg-cielo'];
 
 export function EventCard({ event, index = 0 }: { event: EventItem; index?: number }) {
   const start = new Date(event.starts_at);
@@ -11,16 +10,16 @@ export function EventCard({ event, index = 0 }: { event: EventItem; index?: numb
   const mapsQuery = [event.location_name, event.address, event.city].filter(Boolean).join(', ');
 
   return (
-    <article className="card flex gap-4">
+    <article className="card flex gap-4 sm:gap-6">
       <div
-        className={`flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-inchiostro ${ACCENTS[index % ACCENTS.length]}`}
+        className={`flex h-24 w-18 shrink-0 flex-col items-center justify-center self-start rounded-t-full rounded-b-xl pt-2 sm:w-20 ${tinta(index)}`}
       >
-        <span className="font-display text-3xl font-bold leading-none">{day}</span>
-        <span className="font-display text-sm font-semibold uppercase">{month}</span>
+        <span className="font-display text-3xl leading-none font-medium">{day}</span>
+        <span className="occhiello mt-1">{month}</span>
       </div>
       <div className="min-w-0 flex-1">
-        <h3 className="font-display text-xl font-bold">{event.title}</h3>
-        <p className="text-sm text-inchiostro/80">
+        <h3 className="font-display text-2xl leading-tight font-medium">{event.title}</h3>
+        <p className="mt-1 text-sm text-inchiostro/80">
           {formatTime(event.starts_at)}
           {event.ends_at && (sameDay ? ` – ${formatTime(event.ends_at)}` : ` → ${formatDate(event.ends_at)}`)}
           {mapsQuery && ' · '}
@@ -36,11 +35,11 @@ export function EventCard({ event, index = 0 }: { event: EventItem; index?: numb
           )}
         </p>
         {event.live_portraits && (
-          <span className="chip mt-2 bg-rosa-chiaro text-rosa">✏️ Ritrattini dal vivo</span>
+          <span className="chip mt-3 bg-rosa-chiaro text-rosa">Ritrattini dal vivo</span>
         )}
-        {event.description && <p className="mt-2 whitespace-pre-line">{event.description}</p>}
+        {event.description && <p className="mt-3 whitespace-pre-line">{event.description}</p>}
         {event.link && (
-          <a className="mt-2 inline-block text-sm font-semibold underline" href={event.link} target="_blank" rel="noreferrer">
+          <a className="link mt-3 block w-fit text-sm" href={event.link} target="_blank" rel="noreferrer">
             Maggiori info →
           </a>
         )}

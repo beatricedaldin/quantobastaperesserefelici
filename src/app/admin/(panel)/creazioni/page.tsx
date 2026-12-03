@@ -43,12 +43,12 @@ async function ProductList() {
     <ul className="grid gap-3 sm:grid-cols-2">
       {(data ?? []).map((p) => (
         <li key={p.id}>
-          <Link href={`/admin/creazioni/${p.id}`} className={`card flex items-center gap-4 p-4 hover:-translate-y-0.5 ${p.active ? '' : 'opacity-60'}`}>
-            <span className="text-3xl" aria-hidden>
+          <Link href={`/admin/creazioni/${p.id}`} className={`card card-link flex items-center gap-4 p-4! ${p.active ? '' : 'border-dashed bg-transparent'}`}>
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-giallo-chiaro text-2xl" aria-hidden>
               {p.emoji}
             </span>
             <span className="flex-1">
-              <span className="block font-display text-lg font-bold">{p.name}</span>
+              <span className="block font-display text-xl font-medium">{p.name}</span>
               <span className="text-sm text-inchiostro/70">
                 {(p.product_questions as unknown as { count: number }[])[0]?.count ?? 0} domande
                 {p.price_from != null && ` · da ${formatEuro(p.price_from)}`}

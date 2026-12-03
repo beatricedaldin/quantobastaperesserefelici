@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
+import { PiattoDipinto } from '@/components/decorazioni';
 import { LoginForm } from './login-form';
 
 export const metadata: Metadata = { title: 'Accesso', robots: { index: false } };
@@ -7,14 +9,27 @@ export const instant = false;
 
 export default function LoginPage({ searchParams }: PageProps<'/admin/login'>) {
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-16">
-      <div className="card w-full max-w-sm">
-        <h1 className="font-display text-3xl font-bold">Ciao! 🎨</h1>
-        <p className="mt-1 mb-6 text-inchiostro/70">Entra nel tuo pannello.</p>
-        <Suspense>
-          <Notice searchParams={searchParams} />
-        </Suspense>
-        <LoginForm />
+    <main className="grid flex-1 lg:grid-cols-2">
+      <div className="su-scuro flex flex-col justify-between gap-5 bg-viola px-6 py-6 text-crema sm:px-12 lg:py-14">
+        <Link href="/" className="link w-fit text-sm">
+          ← Torna al sito
+        </Link>
+        <PiattoDipinto className="mx-auto hidden w-full max-w-sm lg:block" />
+        <p className="font-display text-3xl leading-none font-medium tracking-tight sm:text-5xl">
+          Quanto basta
+          <span className="block text-giallo italic">per essere felici</span>
+        </p>
+      </div>
+      <div className="flex items-start justify-center px-5 py-12 lg:items-center">
+        <div className="w-full max-w-sm">
+          <p className="occhiello text-rosa">Area riservata</p>
+          <h1 className="titolo-sezione mt-3">Accedi al pannello</h1>
+          <p className="mt-3 mb-8 text-inchiostro/70">Richieste, eventi e creazioni in un unico posto.</p>
+          <Suspense>
+            <Notice searchParams={searchParams} />
+          </Suspense>
+          <LoginForm />
+        </div>
       </div>
     </main>
   );
@@ -24,7 +39,7 @@ async function Notice({ searchParams }: Pick<PageProps<'/admin/login'>, 'searchP
   const { errore } = await searchParams;
   if (errore !== 'non-autorizzato') return null;
   return (
-    <p className="mb-4 rounded-2xl bg-giallo-chiaro px-4 py-3 text-sm font-semibold">
+    <p className="mb-4 rounded-xl bg-giallo-chiaro px-4 py-3 text-sm font-semibold">
       Questo account non è abilitato al pannello.
     </p>
   );

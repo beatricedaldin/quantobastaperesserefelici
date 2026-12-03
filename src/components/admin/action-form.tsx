@@ -43,7 +43,7 @@ export function ActionForm({
         <button type="submit" className="btn-rosa" disabled={pending}>
           {pending ? 'Salvo…' : submitLabel}
         </button>
-        {!pending && state?.ok && <span className="font-semibold text-menta">{successText}</span>}
+        {!pending && state?.ok && <span className="font-semibold text-bosco">{successText}</span>}
         {!pending && state && !state.ok && (
           <span role="alert" className="font-semibold text-rosa">
             {state.error}

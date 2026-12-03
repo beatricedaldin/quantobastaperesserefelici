@@ -4,14 +4,14 @@ import { STATUS_COLOR, STATUS_LABEL, PAYMENT_LABEL, type PaymentStatus, type Req
 export function PageTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="font-display text-3xl font-bold">{children}</h1>
+      <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">{children}</h1>
       {action}
     </div>
   );
 }
 
 export function Loading() {
-  return <p className="py-10 text-center font-display text-lg text-inchiostro/60">Carico…</p>;
+  return <p role="status" className="py-10 text-center font-display text-lg text-inchiostro/70 italic">Carico…</p>;
 }
 
 export function StatusChip({ status }: { status: RequestStatus }) {
@@ -41,7 +41,7 @@ export function Labeled({ label, help, children }: { label: string; help?: strin
 export function Check({ name, label, defaultChecked }: { name: string; label: string; defaultChecked?: boolean }) {
   return (
     <label className="flex items-center gap-3 font-semibold">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="h-5 w-5 accent-rosa" />
+      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="h-5 w-5 shrink-0 accent-rosa" />
       {label}
     </label>
   );

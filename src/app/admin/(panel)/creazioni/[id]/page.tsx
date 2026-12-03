@@ -12,7 +12,7 @@ export const instant = false;
 export default function ProductEditPage({ params }: PageProps<'/admin/creazioni/[id]'>) {
   return (
     <>
-      <Link href="/admin/creazioni" className="mb-4 inline-block font-semibold underline">
+      <Link href="/admin/creazioni" className="mb-4 link inline-block text-sm">
         ← Creazioni
       </Link>
       <Suspense fallback={<Loading />}>
@@ -63,8 +63,8 @@ async function ProductEditor({ params }: Pick<PageProps<'/admin/creazioni/[id]'>
       </PageTitle>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card content-start">
-          <h2 className="mb-4 font-display text-xl font-bold">Scheda</h2>
+        <section className="card content-start self-start">
+          <h2 className="mb-4 font-display text-xl font-medium">Scheda</h2>
           <ActionForm action={saveProduct.bind(null, product?.id ?? null)}>
             <div className="grid grid-cols-[5rem_1fr] gap-3">
               <Labeled label="Emoji">
@@ -80,7 +80,7 @@ async function ProductEditor({ params }: Pick<PageProps<'/admin/creazioni/[id]'>
             <Labeled label="Descrizione">
               <textarea name="description" rows={3} defaultValue={product?.description} className="input" />
             </Labeled>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid items-end gap-3 sm:grid-cols-3">
               <Labeled label="Da € (facoltativo)">
                 <input name="price_from" inputMode="decimal" defaultValue={product?.price_from ?? ''} className="input" />
               </Labeled>
@@ -103,15 +103,15 @@ async function ProductEditor({ params }: Pick<PageProps<'/admin/creazioni/[id]'>
 
         {product && (
           <section className="grid content-start gap-4">
-            <h2 className="font-display text-xl font-bold">Domande del modulo</h2>
+            <h2 className="font-display text-xl font-medium">Domande del modulo</h2>
             <p className="-mt-2 text-sm text-inchiostro/70">
               Occasione, data, foto e contatti vengono chiesti sempre: qui metti solo le domande specifiche.
             </p>
             {product.product_questions.map((q) => (
               <details key={q.id} className="card p-4">
-                <summary className="cursor-pointer font-display font-bold">
+                <summary className="cursor-pointer font-display text-lg font-medium">
                   {q.label} {q.required && <span className="text-rosa">*</span>}
-                  <span className="ml-2 text-sm font-normal text-inchiostro/60">{QUESTION_KIND_LABEL[q.kind]}</span>
+                  <span className="ml-2 text-sm font-normal text-inchiostro/70">{QUESTION_KIND_LABEL[q.kind]}</span>
                 </summary>
                 <div className="mt-4 grid gap-3">
                   <QuestionForm productId={product.id} question={q} />
@@ -120,7 +120,7 @@ async function ProductEditor({ params }: Pick<PageProps<'/admin/creazioni/[id]'>
               </details>
             ))}
             <div className="card bg-menta-chiaro p-4">
-              <h3 className="mb-3 font-display font-bold">+ Aggiungi una domanda</h3>
+              <h3 className="mb-3 font-display text-lg font-medium">+ Aggiungi una domanda</h3>
               <QuestionForm productId={product.id} nextSort={(product.product_questions.at(-1)?.sort ?? 0) + 1} />
             </div>
           </section>

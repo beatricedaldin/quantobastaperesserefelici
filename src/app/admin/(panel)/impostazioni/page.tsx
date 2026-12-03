@@ -30,7 +30,7 @@ async function SettingsForm() {
     <div className="card max-w-2xl">
       <ActionForm action={saveSettings} className="grid gap-6">
         <fieldset className="grid gap-4">
-          <legend className="mb-2 font-display text-xl font-bold">Richieste</legend>
+          <legend className="mb-2 font-display text-xl font-medium">Richieste</legend>
           <Check name="accepting_requests" label="Accetto nuove richieste dal sito" defaultChecked={s.accepting_requests} />
           <Labeled label="Messaggio quando sono chiuse" help="Es. nel periodo di Natale quando sei piena">
             <textarea name="closed_message" rows={2} defaultValue={s.closed_message} className="input" />
@@ -41,7 +41,7 @@ async function SettingsForm() {
         </fieldset>
 
         <fieldset className="grid gap-4">
-          <legend className="mb-2 font-display text-xl font-bold">Contatti</legend>
+          <legend className="mb-2 font-display text-xl font-medium">Contatti</legend>
           <Labeled label="Numero WhatsApp" help="Con prefisso, es. +39 333 1234567">
             <input name="whatsapp_number" defaultValue={s.whatsapp_number ?? ''} className="input" />
           </Labeled>
@@ -54,7 +54,7 @@ async function SettingsForm() {
         </fieldset>
 
         <fieldset className="grid gap-4">
-          <legend className="mb-2 font-display text-xl font-bold">Chi sono (home page)</legend>
+          <legend className="mb-2 font-display text-xl font-medium">Chi sono (home page)</legend>
           <Labeled label="Titolo">
             <input name="about_title" defaultValue={s.about_title} className="input" />
           </Labeled>

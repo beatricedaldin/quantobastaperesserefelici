@@ -41,7 +41,7 @@ export const STATUS_COLOR: Record<RequestStatus, string> = {
   in_lavorazione: 'bg-viola text-white',
   pronta: 'bg-arancio text-white',
   consegnata: 'bg-inchiostro/10 text-inchiostro',
-  annullata: 'bg-inchiostro/5 text-inchiostro/50 line-through',
+  annullata: 'bg-inchiostro/5 text-inchiostro/70 line-through',
 };
 
 export const PAYMENT_LABEL: Record<PaymentStatus, string> = {

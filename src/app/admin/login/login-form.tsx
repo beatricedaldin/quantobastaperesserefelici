@@ -15,8 +15,8 @@ export function LoginForm() {
         <span className="field-label">Password</span>
         <input name="password" type="password" autoComplete="current-password" className="input" required />
       </label>
-      {error && <p className="font-semibold text-rosa">{error}</p>}
-      <button className="btn-rosa" disabled={pending}>
+      {error && <p role="alert" className="font-semibold text-rosa">{error}</p>}
+      <button className="btn-rosa mt-2" disabled={pending}>
         {pending ? 'Entro…' : 'Entra'}
       </button>
     </form>

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { EventCard } from '@/components/event-card';
 import { getUpcomingEvents } from '@/lib/data/public';
 
@@ -7,16 +8,29 @@ export const metadata: Metadata = { title: 'Eventi e mercatini' };
 export default async function EventiPage() {
   const events = await getUpcomingEvents();
   return (
-    <section className="mx-auto max-w-3xl px-4 py-12">
-      <h1 className="font-display text-4xl font-bold">Eventi e mercatini</h1>
-      <p className="mt-2 text-lg">Vieni a trovarmi! Ai mercatini con il simbolo ✏️ faccio anche ritrattini dal vivo.</p>
-      <div className="mt-8 grid gap-4">
+    <>
+      <div className="bg-viola text-crema">
+        <header className="mx-auto max-w-4xl px-5 py-14 sm:px-8 sm:py-20">
+          <p className="occhiello text-giallo">Dove trovarmi</p>
+          <h1 className="titolo-pagina mt-4">Eventi e mercatini</h1>
+          <p className="mt-5 max-w-xl text-lg text-crema/90">
+            Vieni a trovarmi. Dove vedi l’indicazione «Ritrattini dal vivo», dipingo anche sul momento.
+          </p>
+        </header>
+      </div>
+      <section className="mx-auto grid max-w-4xl gap-4 px-5 py-12 sm:px-8 sm:py-16">
         {events.length === 0 ? (
-          <p className="card">Nessun evento in programma per ora: torna a trovarmi presto!</p>
+          <div className="rounded-2xl border border-dashed border-inchiostro/35 p-8 sm:p-12">
+            <p className="font-display text-2xl">Nessun evento in programma per ora.</p>
+            <p className="mt-2">Torna a trovarmi presto. Nel frattempo puoi richiedere la tua creazione.</p>
+            <Link href="/richiesta" className="btn-rosa mt-6">
+              Richiedi una creazione
+            </Link>
+          </div>
         ) : (
           events.map((e, i) => <EventCard key={e.id} event={e} index={i} />)
         )}
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

@@ -179,7 +179,7 @@ const eventSchema = z.object({
   city: text(100),
   starts_at: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/, 'Data di inizio obbligatoria'),
   ends_at: z.string().optional(),
-  link: z.preprocess((v) => (typeof v === 'string' && v.trim() ? v.trim() : null), z.url().nullable()),
+  link: z.preprocess((v) => (typeof v === 'string' && v.trim() ? v.trim() : null), z.url({ protocol: /^https?$/, error: 'Il link deve iniziare con https://' }).nullable()),
   live_portraits: checkbox,
   published: checkbox,
 });

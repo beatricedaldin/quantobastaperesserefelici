@@ -4,9 +4,9 @@ export function HBars({ title, data, color = 'bg-rosa' }: { title: string; data:
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <section className="card">
-      <h2 className="mb-3 font-display text-lg font-bold">{title}</h2>
+      <h2 className="mb-3 font-display text-xl font-medium">{title}</h2>
       {data.length === 0 ? (
-        <p className="text-sm text-inchiostro/60">Ancora nessun dato.</p>
+        <p className="text-sm text-inchiostro/70">Ancora nessun dato.</p>
       ) : (
         <ul className="grid gap-2">
           {data.map((d) => (
@@ -30,13 +30,13 @@ export function MonthBars({ data }: { data: Bucket[] }) {
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <section className="card">
-      <h2 className="mb-3 font-display text-lg font-bold">Richieste negli ultimi 12 mesi</h2>
+      <h2 className="mb-3 font-display text-xl font-medium">Richieste negli ultimi 12 mesi</h2>
       <div className="flex h-40 items-end gap-1.5">
         {data.map((d, i) => (
           <div key={i} className="flex flex-1 flex-col items-center gap-1">
             <span className="text-xs font-semibold tabular-nums">{d.value || ''}</span>
             <span
-              className="w-full rounded-t-lg bg-viola"
+              className="w-full rounded-t bg-viola"
               style={{ height: `${(d.value / max) * 7}rem`, minHeight: d.value ? '0.25rem' : 0 }}
             />
             <span className="text-[11px] text-inchiostro/70">{d.label}</span>

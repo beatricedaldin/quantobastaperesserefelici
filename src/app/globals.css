@@ -1,54 +1,88 @@
 @import "tailwindcss";
 
 @theme {
-  --color-crema: #fff8ef;
-  --color-inchiostro: #2b2440;
-  --color-rosa: #ff4f9a;
-  --color-rosa-chiaro: #ffd6e8;
-  --color-giallo: #ffcf3f;
-  --color-giallo-chiaro: #fff1c2;
-  --color-menta: #2ec4a6;
-  --color-menta-chiaro: #c9f3e9;
-  --color-arancio: #ff7a3d;
-  --color-viola: #7c5cff;
-  --color-viola-chiaro: #e4ddff;
-  --color-cielo: #39a7ff;
+  --color-crema: #fbf6ec;
+  --color-carta: #fffdf9;
+  --color-inchiostro: #2a2135;
+  --color-rosa: #a82253;
+  --color-rosa-chiaro: #f8dbe0;
+  --color-giallo: #f3bd45;
+  --color-giallo-chiaro: #fbebbd;
+  --color-menta: #7fcab2;
+  --color-menta-chiaro: #d6ebdf;
+  --color-bosco: #1c5c4b;
+  --color-arancio: #a8431a;
+  --color-pesca: #f6d3bd;
+  --color-viola: #4c449c;
+  --color-viola-chiaro: #e2dff4;
+  --color-cielo: #a9cfe8;
+  --color-cielo-chiaro: #dbeaf4;
+  --color-errore: #b42318;
+  --color-errore-chiaro: #fdecea;
 
-  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fredoka), var(--font-nunito), ui-sans-serif, sans-serif;
-
-  --shadow-pop: 4px 4px 0 0 var(--color-inchiostro);
-  --shadow-pop-sm: 2px 2px 0 0 var(--color-inchiostro);
+  --font-sans: var(--font-testo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-titoli), ui-serif, Georgia, serif;
 }
 
-body {
-  background: var(--color-crema);
-  color: var(--color-inchiostro);
+@layer base {
+  body {
+    background: var(--color-crema);
+    color: var(--color-inchiostro);
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-viola);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-giallo);
+    color: var(--color-inchiostro);
+  }
+}
+
+/* Il viola del focus non ha contrasto sui fondi scuri. */
+.su-scuro :focus-visible {
+  outline-color: var(--color-giallo);
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-inchiostro px-5 py-2.5 font-display font-semibold shadow-pop-sm transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50;
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-transparent px-6 py-2.5 text-center font-sans font-semibold transition-colors disabled:cursor-default disabled:opacity-50;
 }
-@utility btn-rosa { @apply btn bg-rosa text-white hover:bg-rosa/90; }
-@utility btn-giallo { @apply btn bg-giallo text-inchiostro hover:bg-giallo/90; }
-@utility btn-menta { @apply btn bg-menta text-inchiostro hover:bg-menta/90; }
-@utility btn-bianco { @apply btn bg-white text-inchiostro hover:bg-crema; }
-@utility btn-piccolo { @apply px-3 py-1.5 text-sm; }
+@utility btn-rosa { @apply btn bg-rosa text-white hover:bg-inchiostro; }
+@utility btn-giallo { @apply btn bg-giallo text-inchiostro hover:bg-giallo-chiaro; }
+@utility btn-menta { @apply btn bg-bosco text-white hover:bg-inchiostro; }
+@utility btn-bianco { @apply btn border-inchiostro/35 bg-transparent text-inchiostro hover:border-inchiostro hover:bg-carta; }
+@utility btn-piccolo { @apply min-h-10 px-4 py-1.5 text-sm; }
 
 @utility card {
-  @apply rounded-3xl border-2 border-inchiostro bg-white p-5 shadow-pop;
+  @apply rounded-2xl border border-inchiostro/12 bg-carta p-5 sm:p-6;
+}
+@utility card-link {
+  @apply transition hover:border-inchiostro/50 hover:shadow-[0_10px_30px_-18px_rgb(42_33_53/0.45)];
 }
 
-@utility field-label { @apply mb-1 block font-display font-semibold; }
+@utility titolo-pagina { @apply font-display text-5xl leading-[1.02] font-medium tracking-tight sm:text-6xl; }
+@utility titolo-sezione { @apply font-display text-3xl leading-tight font-medium tracking-tight sm:text-4xl; }
+@utility occhiello { @apply text-xs font-bold tracking-[0.18em] uppercase; }
+@utility link { @apply font-semibold underline decoration-1 underline-offset-4 hover:decoration-2; }
+
+@utility field-label { @apply mb-1.5 block font-sans font-semibold; }
 @utility field-help { @apply mb-1.5 block text-sm text-inchiostro/70; }
 @utility input {
-  @apply w-full rounded-2xl border-2 border-inchiostro/80 bg-white px-4 py-2.5 outline-none transition focus:border-rosa focus:ring-4 focus:ring-rosa/20;
+  @apply w-full rounded-xl border border-inchiostro/55 bg-white px-4 py-2.5 transition focus:border-viola focus:ring-4 focus:ring-viola/20 aria-invalid:border-errore;
 }
-@utility chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold; }
-
-.squiggle {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12' viewBox='0 0 40 12'%3E%3Cpath d='M0 6 Q 10 0 20 6 T 40 6' fill='none' stroke='%23ff4f9a' stroke-width='3'/%3E%3C/svg%3E");
-  background-repeat: repeat-x;
-  background-position: bottom;
-  padding-bottom: 0.4em;
+@utility field-error { @apply mt-1.5 flex items-start gap-1.5 text-sm font-semibold text-errore; }
+@utility chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+@utility scelta {
+  @apply flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-inchiostro/45 bg-white px-4 py-1.5 font-medium transition-colors hover:border-inchiostro has-checked:border-inchiostro has-checked:bg-inchiostro has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-viola;
 }
+@utility tab {
+  @apply inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors;
+}
+@utility tab-attiva { @apply tab border-inchiostro bg-inchiostro text-white; }
+@utility tab-spenta { @apply tab border-inchiostro/25 bg-carta hover:border-inchiostro; }
