@@ -18,7 +18,8 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-const emptyToNull = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? null : v);
+// I campi non mostrati (es. Instagram se si sceglie WhatsApp) non arrivano proprio nel FormData: undefined vale come vuoto.
+const emptyToNull = (v: unknown) => (v === undefined || (typeof v === 'string' && v.trim() === '') ? null : v);
 const optionalText = (max: number) => z.preprocess(emptyToNull, z.string().trim().max(max).nullable());
 
 const baseSchema = z
@@ -29,7 +30,7 @@ const baseSchema = z
     customer_phone: optionalText(30),
     customer_email: z.preprocess(emptyToNull, z.email('Email non valida').max(200).nullable()),
     customer_instagram: z.preprocess(
-      (v) => (typeof v === 'string' ? v.trim().replace(/^@/, '') || null : v),
+      (v) => (typeof v === 'string' ? v.trim().replace(/^@/, '') || null : (v ?? null)),
       z.string().regex(/^[A-Za-z0-9._]{1,30}$/, 'Nome profilo non valido').nullable(),
     ),
     city: optionalText(80),

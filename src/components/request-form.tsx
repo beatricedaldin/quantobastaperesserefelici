@@ -92,6 +92,7 @@ export function RequestForm({
 
   if (state.status === 'ok') {
     const sendPhotos = !PHOTO_UPLOAD && product.max_photos > 0;
+    const channels = photoChannels(whatsappNumber, instagramHandle);
     const wa = whatsAppLink(
       whatsappNumber,
       sendPhotos
@@ -105,10 +106,15 @@ export function RequestForm({
         <p className="mx-auto mt-2 w-fit rounded-xl border border-dashed border-inchiostro/45 bg-carta px-6 py-3 font-display text-3xl">
           {state.code}
         </p>
-        {sendPhotos ? (
+        {sendPhotos && channels ? (
           <p className="mx-auto mt-6 max-w-md">
-            Ora mandami le foto su WhatsApp o Instagram, scrivendo il codice nel messaggio. Poi ti ricontatto per
-            confermare dettagli, prezzo e tempi.
+            Ora mandami le foto su {channels}, scrivendo il codice nel messaggio. Poi ti ricontatto per confermare
+            dettagli, prezzo e tempi.
+          </p>
+        ) : sendPhotos ? (
+          <p className="mx-auto mt-6 max-w-md">
+            Ti ricontatto io appena posso per chiederti le foto e confermare dettagli, prezzo e tempi. Tieni il codice
+            a portata di mano.
           </p>
         ) : (
           <p className="mx-auto mt-6 max-w-md">
@@ -189,9 +195,10 @@ export function RequestForm({
           </SectionTitle>
           {product.photo_hint && <p>{product.photo_hint}</p>}
           <p>
-            Dopo l&apos;invio ricevi un codice di richiesta: mandami le foto su WhatsApp
-            {instagramHandle ? ' o Instagram' : ''} scrivendo il codice nel messaggio. Le uso solo per realizzare la tua
-            creazione.
+            {photoChannels(whatsappNumber, instagramHandle)
+              ? `Dopo l'invio ricevi un codice di richiesta: mandami le foto su ${photoChannels(whatsappNumber, instagramHandle)} scrivendo il codice nel messaggio.`
+              : "Dopo l'invio ricevi un codice di richiesta: ti ricontatto io per farmi mandare le foto."}{' '}
+            Le uso solo per realizzare la tua creazione.
           </p>
         </section>
       )}
@@ -331,6 +338,10 @@ export function RequestForm({
       </button>
     </form>
   );
+}
+
+function photoChannels(whatsappNumber: string | null, instagramHandle: string | null) {
+  return [whatsappNumber && 'WhatsApp', instagramHandle && 'Instagram'].filter(Boolean).join(' o ');
 }
 
 function SectionTitle({ n, id, children }: { n: number; id?: string; children: React.ReactNode }) {

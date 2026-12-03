@@ -10,7 +10,7 @@ const STEPS = [
   ['Scegli', 'Scegli cosa vuoi e rispondi a qualche domanda veloce.'],
   PHOTO_UPLOAD
     ? ['Mandami le foto', 'Carica le foto delle persone o degli animali da ritrarre.']
-    : ['Mandami le foto', 'Ricevi un codice: mandami le foto su WhatsApp o Instagram scrivendolo nel messaggio.'],
+    : ['Mandami le foto', 'Ricevi un codice della richiesta: le foto me le mandi in chat, indicando quel codice.'],
   ['Ti scrivo io', 'Ti ricontatto per confermare dettagli, prezzo e tempi.'],
 ];
 
