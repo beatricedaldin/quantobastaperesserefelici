@@ -99,6 +99,9 @@ async function anonymizeOldRequests(db: ReturnType<typeof createServiceClient>) 
         admin_notes: null,
         shipping_address: null,
         answers: [],
+        history: [],
+        recap_token: null,
+        recap_expires_at: null,
         photos_deleted_at: new Date().toISOString(),
         anonymized_at: new Date().toISOString(),
       })

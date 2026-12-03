@@ -17,6 +17,12 @@ const TABS: { key: string; label: string; statuses: RequestStatus[] | null }[] =
   { key: 'tutte', label: 'Tutte', statuses: null },
 ];
 
+const SORTS = [
+  { key: 'recenti', label: 'Più recenti', column: 'created_at', ascending: false },
+  { key: 'meno-recenti', label: 'Meno recenti', column: 'created_at', ascending: true },
+  { key: 'scadenza', label: 'Per scadenza', column: 'due_date', ascending: true },
+] as const;
+
 export default function RichiestePage({ searchParams }: PageProps<'/admin/richieste'>) {
   return (
     <>
@@ -43,13 +49,27 @@ async function RequestList({ searchParams }: Pick<PageProps<'/admin/richieste'>,
   const tab = TABS.find((t) => t.key === tabKey) ?? TABS[0];
   const unpaidOnly = one(sp.pagamento) === 'da-incassare';
   const q = one(sp.q)?.trim() ?? '';
+  const sort = SORTS.find((o) => o.key === one(sp.ordina)) ?? SORTS[0];
+
+  const href = (params: { stato?: string; pagamento?: string; ordina?: string }) => {
+    const u = new URLSearchParams();
+    if (params.pagamento) u.set('pagamento', params.pagamento);
+    else u.set('stato', params.stato ?? tab.key);
+    if (q) u.set('q', q);
+    const o = params.ordina ?? sort.key;
+    if (o !== SORTS[0].key) u.set('ordina', o);
+    return `/admin/richieste?${u}`;
+  };
+  const current = unpaidOnly ? { pagamento: 'da-incassare' } : { stato: tab.key };
 
   const { supabase } = await requireAdmin();
 
   let query = supabase
     .from('requests')
     .select('id, code, created_at, product_name, quantity, customer_name, status, payment_status, price, due_date, source')
-    .order('created_at', { ascending: false })
+    // Per scadenza: le richieste senza data finiscono in fondo, a parità di data vince la più vecchia.
+    .order(sort.column, { ascending: sort.ascending, nullsFirst: false })
+    .order('created_at', { ascending: sort.key === 'recenti' ? false : true })
     .limit(200);
   if (!unpaidOnly && tab.statuses) query = query.in('status', tab.statuses);
   if (unpaidOnly) query = query.neq('payment_status', 'pagato').not('status', 'in', '(nuova,annullata)');
@@ -74,7 +94,7 @@ async function RequestList({ searchParams }: Pick<PageProps<'/admin/richieste'>,
         {TABS.map((t) => (
           <Link
             key={t.key}
-            href={`/admin/richieste?stato=${t.key}`}
+            href={href({ stato: t.key })}
             aria-current={t.key === tab.key && !unpaidOnly ? 'page' : undefined}
             className={t.key === tab.key && !unpaidOnly ? 'tab-attiva' : 'tab-spenta'}
           >
@@ -82,7 +102,7 @@ async function RequestList({ searchParams }: Pick<PageProps<'/admin/richieste'>,
           </Link>
         ))}
         <Link
-          href="/admin/richieste?pagamento=da-incassare"
+          href={href({ pagamento: 'da-incassare' })}
           aria-current={unpaidOnly ? 'page' : undefined}
           className={unpaidOnly ? 'tab-attiva' : 'tab-spenta'}
         >
@@ -93,9 +113,24 @@ async function RequestList({ searchParams }: Pick<PageProps<'/admin/richieste'>,
       <form className="flex gap-2">
         {!unpaidOnly && <input type="hidden" name="stato" value={tab.key} />}
         {unpaidOnly && <input type="hidden" name="pagamento" value="da-incassare" />}
+        {sort.key !== SORTS[0].key && <input type="hidden" name="ordina" value={sort.key} />}
         <input name="q" type="search" aria-label="Cerca tra le richieste" defaultValue={q} placeholder="Cerca per nome, codice o creazione" className="input min-w-0" />
         <button className="btn-bianco">Cerca</button>
       </form>
+
+      <nav aria-label="Ordina le richieste" className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-inchiostro/70">Ordina:</span>
+        {SORTS.map((o) => (
+          <Link
+            key={o.key}
+            href={href({ ...current, ordina: o.key })}
+            aria-current={o.key === sort.key ? 'true' : undefined}
+            className={o.key === sort.key ? 'tab-attiva' : 'tab-spenta'}
+          >
+            {o.label}
+          </Link>
+        ))}
+      </nav>
 
       {rows.length === 0 ? (
         <p className="card text-center text-inchiostro/70">Nessuna richiesta in questa vista.</p>

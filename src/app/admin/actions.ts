@@ -1,15 +1,24 @@
 'use server';
 
+import { randomBytes } from 'node:crypto';
 import { refresh, updateTag } from 'next/cache';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
 import { TAG } from '@/lib/data/public';
 import { describe, logError } from '@/lib/log';
-import { romeLocalToIso } from '@/lib/format';
+import { formatDate, formatEuro, romeLocalToIso } from '@/lib/format';
+import { describeChanges, historyEntry, RECAP_DAYS, RECAP_STATUSES } from '@/lib/recap';
 import {
+  CONTACT_LABEL,
   CONTACT_PREFS,
+  DELIVERY_LABEL,
   DELIVERY_METHODS,
+  PAYMENT_LABEL,
+  STATUS_LABEL,
+  type Answer,
+  type HistoryEntry,
+  type RequestRow,
   PAYMENT_STATUSES,
   QUESTION_KINDS,
   REQUEST_SOURCES,
@@ -77,11 +86,168 @@ const requestEditSchema = z.object({
   admin_notes: nullableText(5000),
 });
 
+type Supabase = Awaited<ReturnType<typeof requireAdmin>>['supabase'];
+
+const label = <T extends string>(map: Record<T, string>) => (v: unknown) => (v ? map[v as T] ?? String(v) : '—');
+const euroOrDash = (v: unknown) => (v == null || v === '' ? '—' : formatEuro(Number(v)));
+const dateOrDash = (v: unknown) => (v ? formatDate(String(v)) : '—');
+
+// Campi che il cliente vede nel riepilogo: se cambiano dopo la sua conferma, la conferma decade.
+const MANAGEMENT_LABELS = {
+  status: 'Stato',
+  price: 'Prezzo',
+  deposit: 'Acconto',
+  payment_status: 'Pagamento',
+  quantity: 'Pezzi',
+  due_date: 'Serve entro',
+  delivery: 'Consegna',
+  shipping_address: 'Indirizzo di spedizione',
+  occasion: 'Occasione',
+};
+const MANAGEMENT_FORMAT = {
+  status: label(STATUS_LABEL),
+  payment_status: label(PAYMENT_LABEL),
+  delivery: label(DELIVERY_LABEL),
+  price: euroOrDash,
+  deposit: euroOrDash,
+  due_date: dateOrDash,
+};
+const RECAP_VISIBLE = ['price', 'deposit', 'quantity', 'due_date', 'delivery', 'shipping_address', 'occasion'];
+
+async function loadForEdit(supabase: Supabase, id: string) {
+  const { data, error } = await supabase.from('requests').select('*').eq('id', id).single();
+  if (error) throw error;
+  return data as RequestRow;
+}
+
+/** Salva le modifiche, aggiunge le righe allo storico e, se serve, annulla la conferma del cliente. */
+async function saveWithHistory(
+  supabase: Supabase,
+  before: RequestRow,
+  update: Record<string, unknown>,
+  lines: string[],
+  touchesRecap: boolean,
+) {
+  if (!lines.length) return;
+  const history: HistoryEntry[] = [...(before.history ?? []), ...lines.map((l) => historyEntry('admin', l))];
+  const patch: Record<string, unknown> = { ...update, history };
+  if (touchesRecap && before.customer_confirmed_at) {
+    patch.customer_confirmed_at = null;
+    history.push(historyEntry('admin', 'Conferma del cliente annullata: il riepilogo è cambiato'));
+  }
+  const { error } = await supabase.from('requests').update(patch).eq('id', before.id);
+  if (error) throw error;
+}
+
 export async function updateRequest(id: string, formData: FormData): Promise<ActionResult> {
   return run(async () => {
     const { supabase } = await requireAdmin();
     const data = parse(requestEditSchema, formData);
-    const { error } = await supabase.from('requests').update(data).eq('id', id);
+    const before = await loadForEdit(supabase, id);
+    const lines = describeChanges(before, data, MANAGEMENT_LABELS, MANAGEMENT_FORMAT);
+    const touchesRecap = RECAP_VISIBLE.some((k) => String(before[k as keyof RequestRow] ?? '') !== String(data[k as keyof typeof data] ?? ''));
+    if (lines.length) await saveWithHistory(supabase, before, data, lines, touchesRecap);
+    else {
+      // admin_notes e provenienza non vanno nello storico ma vanno comunque salvati.
+      const { error } = await supabase.from('requests').update(data).eq('id', id);
+      if (error) throw error;
+    }
+    refresh();
+  });
+}
+
+const customerSchema = z.object({
+  customer_name: z.string().trim().min(1, 'Il nome è obbligatorio').max(100),
+  contact_pref: z.enum(CONTACT_PREFS),
+  customer_phone: nullableText(30),
+  customer_email: z.preprocess((v) => (typeof v === 'string' && v.trim() ? v.trim() : null), z.email('Email non valida').max(200).nullable()),
+  customer_instagram: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() ? v.trim().replace(/^@/, '') : null),
+    z.string().regex(/^[A-Za-z0-9._]{1,30}$/, 'Profilo Instagram non valido').nullable(),
+  ),
+  city: nullableText(80),
+  customer_notes: nullableText(2000),
+  publish_consent: checkbox,
+});
+
+const CUSTOMER_LABELS = {
+  customer_name: 'Nome',
+  contact_pref: 'Contatto preferito',
+  customer_phone: 'Telefono',
+  customer_email: 'Email',
+  customer_instagram: 'Instagram',
+  city: 'Città',
+  customer_notes: 'Note del cliente',
+  publish_consent: 'Consenso a pubblicare',
+};
+
+export async function updateCustomer(id: string, formData: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const data = parse(customerSchema, formData);
+    const before = await loadForEdit(supabase, id);
+
+    const oldAnswers: Answer[] = Array.isArray(before.answers) ? before.answers : [];
+    const answers: Answer[] = [];
+    const answerLines: string[] = [];
+    oldAnswers.forEach((a, i) => {
+      const value = String(formData.get(`answer_${i}`) ?? '').trim().slice(0, 2000);
+      if (value) answers.push({ label: a.label, value });
+      if (value !== a.value) answerLines.push(`${a.label}: «${a.value}» → ${value ? `«${value}»` : '—'}`);
+    });
+    const newLabel = String(formData.get('new_answer_label') ?? '').trim().slice(0, 200);
+    const newValue = String(formData.get('new_answer_value') ?? '').trim().slice(0, 2000);
+    if (newLabel && newValue) {
+      answers.push({ label: newLabel, value: newValue });
+      answerLines.push(`Aggiunto «${newLabel}»: «${newValue}»`);
+    }
+
+    const lines = [
+      ...describeChanges(before, data, CUSTOMER_LABELS, {
+        contact_pref: label(CONTACT_LABEL),
+        publish_consent: (v) => (v ? 'sì' : 'no'),
+      }),
+      ...answerLines,
+    ];
+    await saveWithHistory(supabase, before, { ...data, answers }, lines, true);
+    refresh();
+  });
+}
+
+export async function createRecapLink(id: string): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const before = await loadForEdit(supabase, id);
+    if (!RECAP_STATUSES.includes(before.status)) {
+      throw new UserError('Il riepilogo si può mandare solo prima che la richiesta vada in lavorazione.');
+    }
+    const expires = new Date(Date.now() + RECAP_DAYS * 86_400_000);
+    const { error } = await supabase
+      .from('requests')
+      .update({
+        recap_token: randomBytes(24).toString('base64url'),
+        recap_expires_at: expires.toISOString(),
+        customer_confirmed_at: null,
+        history: [...(before.history ?? []), historyEntry('admin', `Creato link di riepilogo, valido fino al ${formatDate(expires.toISOString())}`)],
+      })
+      .eq('id', id);
+    if (error) throw error;
+    refresh();
+  });
+}
+
+export async function revokeRecapLink(id: string): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const before = await loadForEdit(supabase, id);
+    const { error } = await supabase
+      .from('requests')
+      .update({
+        recap_token: null,
+        recap_expires_at: null,
+        history: [...(before.history ?? []), historyEntry('admin', 'Link di riepilogo disattivato')],
+      })
+      .eq('id', id);
     if (error) throw error;
     refresh();
   });

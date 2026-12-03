@@ -51,6 +51,13 @@ export default async function PrivacyPage() {
         questi dati non posso gestire la richiesta.
       </p>
 
+      <h2>Il riepilogo prima di iniziare</h2>
+      <p>
+        Prima di iniziare il lavoro posso mandarti un link personale con il riepilogo della richiesta, da ricontrollare e
+        confermare. Il link è segreto, vale al massimo 14 giorni e smette di funzionare quando confermi. Le modifiche
+        che mi chiedi vengono annotate con la data, così entrambi sappiamo cosa è stato concordato.
+      </p>
+
       <h2>Le foto</h2>
       {PHOTO_UPLOAD ? (
         <p>

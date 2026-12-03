@@ -1,13 +1,23 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { deleteRequest, deleteRequestPhotos, updateRequest } from '@/app/admin/actions';
+import {
+  createRecapLink,
+  deleteRequest,
+  deleteRequestPhotos,
+  revokeRecapLink,
+  updateCustomer,
+  updateRequest,
+} from '@/app/admin/actions';
 import { ActionForm, ConfirmAction } from '@/components/admin/action-form';
-import { Labeled, Loading, PaymentChip, StatusChip } from '@/components/admin/ui';
+import { CopyButton } from '@/components/admin/copy-button';
+import { Check, Labeled, Loading, PaymentChip, StatusChip } from '@/components/admin/ui';
 import { requireAdmin } from '@/lib/auth';
 import { formatDate, formatDateTime, whatsAppLink } from '@/lib/format';
+import { RECAP_DAYS, RECAP_STATUSES, recapState, recapUrl } from '@/lib/recap';
 import {
   CONTACT_LABEL,
+  CONTACT_PREFS,
   DELIVERY_LABEL,
   DELIVERY_METHODS,
   OCCASIONS,
@@ -42,7 +52,7 @@ async function RequestDetail({ params }: Pick<PageProps<'/admin/richieste/[id]'>
   const { data, error } = await supabase.from('requests').select('*, request_photos(path)').eq('id', id).maybeSingle();
   if (error) throw error;
   if (!data) notFound();
-  const r = data as RequestRow & { request_photos: { path: string }[] };
+  const r = data as Row;
 
   const paths = r.request_photos.map((p) => p.path);
   const { data: signed } = paths.length
@@ -145,7 +155,19 @@ async function RequestDetail({ params }: Pick<PageProps<'/admin/richieste/[id]'>
               )}
             </dl>
           )}
+
+          <details className="mt-5 border-t border-inchiostro/15 pt-4">
+            <summary className="cursor-pointer font-semibold">Modifica dati e risposte</summary>
+            <p className="mt-2 text-sm text-inchiostro/70">
+              Per le modifiche chieste dal cliente in chat. Ogni cambiamento finisce nello storico.
+            </p>
+            <div className="mt-4">
+              <CustomerForm r={r} answers={answers} />
+            </div>
+          </details>
         </section>
+
+        <History entries={Array.isArray(r.history) ? r.history : []} />
 
         <section className="card">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -178,6 +200,7 @@ async function RequestDetail({ params }: Pick<PageProps<'/admin/richieste/[id]'>
       </div>
 
       <aside className="grid content-start gap-6">
+        <RecapCard r={r} />
         <section className="card bg-giallo-chiaro">
           <h2 className="mb-4 font-display text-xl font-medium">Gestione</h2>
           <ActionForm action={updateRequest.bind(null, r.id)}>
@@ -265,5 +288,138 @@ async function RequestDetail({ params }: Pick<PageProps<'/admin/richieste/[id]'>
         </section>
       </aside>
     </div>
+  );
+}
+
+type Row = RequestRow & { request_photos: { path: string }[] };
+
+function CustomerForm({ r, answers }: { r: Row; answers: { label: string; value: string }[] }) {
+  return (
+    <ActionForm action={updateCustomer.bind(null, r.id)} submitLabel="Salva modifiche">
+      {answers.map((a, i) => (
+        <Labeled key={i} label={a.label} help="Svuota il campo per togliere la risposta">
+          <textarea name={`answer_${i}`} rows={2} defaultValue={a.value} className="input" />
+        </Labeled>
+      ))}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Labeled label="Nuova voce (facoltativa)">
+          <input name="new_answer_label" placeholder="Es. Colore dello sfondo" className="input" />
+        </Labeled>
+        <Labeled label="Valore">
+          <input name="new_answer_value" className="input" />
+        </Labeled>
+      </div>
+      <Labeled label="Note del cliente">
+        <textarea name="customer_notes" rows={2} defaultValue={r.customer_notes ?? ''} className="input" />
+      </Labeled>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Labeled label="Nome">
+          <input name="customer_name" defaultValue={r.customer_name} className="input" required />
+        </Labeled>
+        <Labeled label="Contatto preferito">
+          <select name="contact_pref" defaultValue={r.contact_pref} className="input">
+            {CONTACT_PREFS.map((c) => (
+              <option key={c} value={c}>
+                {CONTACT_LABEL[c]}
+              </option>
+            ))}
+          </select>
+        </Labeled>
+        <Labeled label="Telefono">
+          <input name="customer_phone" type="tel" defaultValue={r.customer_phone ?? ''} className="input" />
+        </Labeled>
+        <Labeled label="Email">
+          <input name="customer_email" type="email" defaultValue={r.customer_email ?? ''} className="input" />
+        </Labeled>
+        <Labeled label="Instagram">
+          <input name="customer_instagram" defaultValue={r.customer_instagram ?? ''} className="input" />
+        </Labeled>
+        <Labeled label="Città">
+          <input name="city" defaultValue={r.city ?? ''} className="input" />
+        </Labeled>
+      </div>
+      <Check name="publish_consent" label="Può pubblicare la foto del lavoro finito" defaultChecked={r.publish_consent} />
+    </ActionForm>
+  );
+}
+
+function RecapCard({ r }: { r: Row }) {
+  const state = recapState(r);
+  const canCreate = RECAP_STATUSES.includes(r.status) && !r.anonymized_at;
+  const url = r.recap_token ? recapUrl(r.recap_token) : null;
+  const send =
+    url &&
+    whatsAppLink(
+      r.customer_phone,
+      `Ciao ${r.customer_name.split(' ')[0]}! Prima di iniziare ricontrolla la tua richiesta ${r.code}: ${url}\nSe è tutto giusto premi "Confermo", altrimenti scrivimi cosa cambiare.`,
+    );
+
+  return (
+    <section className="card">
+      <h2 className="font-display text-xl font-medium">Riepilogo per il cliente</h2>
+      {state === 'confermato' && (
+        <p className="mt-3 rounded-xl bg-menta-chiaro px-4 py-3 font-semibold">
+          Confermato dal cliente il {formatDateTime(r.customer_confirmed_at)}
+        </p>
+      )}
+      {state === 'attivo' && url && (
+        <div className="mt-3 grid gap-3">
+          <p className="text-sm">Link attivo fino al {formatDate(r.recap_expires_at)}. Non ancora confermato.</p>
+          <input readOnly value={url} aria-label="Link di riepilogo" className="input text-sm" />
+          <div className="flex flex-wrap gap-2">
+            {send && (
+              <a href={send} target="_blank" rel="noreferrer" className="btn-menta btn-piccolo">
+                Manda su WhatsApp
+              </a>
+            )}
+            <CopyButton text={url} />
+            <ConfirmAction action={revokeRecapLink.bind(null, r.id)} label="Disattiva" confirmText="Disattivare il link? Il cliente non potrà più aprirlo." />
+          </div>
+        </div>
+      )}
+      {state === 'scaduto' && <p className="mt-3 text-sm text-inchiostro/70">Il link è scaduto o non è più valido.</p>}
+      {state !== 'attivo' && (
+        <div className="mt-3">
+          {canCreate ? (
+            <>
+              <p className="mb-3 text-sm text-inchiostro/70">
+                Il cliente ricontrolla la richiesta prima che tu inizi e la conferma. Il link vale {RECAP_DAYS} giorni e
+                si chiude con la conferma o quando metti la richiesta in lavorazione.
+              </p>
+              <ConfirmAction
+                action={createRecapLink.bind(null, r.id)}
+                label={state === 'nessuno' ? 'Crea link di riepilogo' : 'Crea un nuovo link'}
+                confirmText="Creare il link di riepilogo? Un eventuale link precedente smette di funzionare."
+                className="btn-giallo btn-piccolo"
+              />
+            </>
+          ) : (
+            state === 'nessuno' && (
+              <p className="text-sm text-inchiostro/70">Il riepilogo si manda prima di mettere la richiesta in lavorazione.</p>
+            )
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function History({ entries }: { entries: { at: string; by: 'admin' | 'cliente'; text: string }[] }) {
+  if (!entries.length) return null;
+  return (
+    <section className="card">
+      <h2 className="mb-3 font-display text-xl font-medium">Storico modifiche</h2>
+      <ol className="grid gap-2 text-sm">
+        {[...entries].reverse().map((e, i) => (
+          <li key={i} className="grid gap-0.5 border-b border-inchiostro/10 pb-2 last:border-0 sm:grid-cols-[11rem_1fr] sm:gap-3">
+            <span className="text-inchiostro/70">
+              {formatDateTime(e.at)}
+              {e.by === 'cliente' && ' · cliente'}
+            </span>
+            <span>{e.text}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

@@ -149,6 +149,7 @@ export type EventItem = {
 };
 
 export type Answer = { label: string; value: string };
+export type HistoryEntry = { at: string; by: 'admin' | 'cliente'; text: string };
 
 export type RequestRow = {
   id: string;
@@ -181,4 +182,9 @@ export type RequestRow = {
   accepted_at: string | null;
   delivered_at: string | null;
   photos_deleted_at: string | null;
+  anonymized_at: string | null;
+  recap_token: string | null;
+  recap_expires_at: string | null;
+  customer_confirmed_at: string | null;
+  history: HistoryEntry[];
 };

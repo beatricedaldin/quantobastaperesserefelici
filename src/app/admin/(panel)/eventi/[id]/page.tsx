@@ -55,7 +55,7 @@ async function EventEditor({ params }: Pick<PageProps<'/admin/eventi/[id]'>, 'pa
             <Labeled label="Inizio">
               <input name="starts_at" type="datetime-local" defaultValue={isoToRomeLocal(event?.starts_at)} className="input" required />
             </Labeled>
-            <Labeled label="Fine" help="Facoltativa">
+            <Labeled label="Fine (facoltativa)">
               <input name="ends_at" type="datetime-local" defaultValue={isoToRomeLocal(event?.ends_at)} className="input" />
             </Labeled>
             <Labeled label="Luogo">

@@ -137,6 +137,10 @@ export function RequestForm({
             Torna alla home
           </Link>
         </div>
+        <p className="mx-auto mt-6 max-w-md text-sm text-inchiostro/80">
+          Vuoi cambiare qualcosa? Scrivimi indicando il codice {state.code}: prima di iniziare ti mando comunque un
+          riepilogo da ricontrollare.
+        </p>
       </div>
     );
   }
