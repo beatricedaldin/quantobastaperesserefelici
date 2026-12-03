@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { PHOTO_UPLOAD } from '@/lib/features';
 import { logError } from '@/lib/log';
+import { addDays, formatDate, romeToday } from '@/lib/format';
 import { notifyOwner } from '@/lib/notify';
 import { allowAction } from '@/lib/rate-limit';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -45,7 +46,7 @@ const baseSchema = z
     const need = { whatsapp: 'customer_phone', telefono: 'customer_phone', email: 'customer_email', instagram: 'customer_instagram' } as const;
     const field = need[d.contact_pref];
     if (!d[field]) ctx.addIssue({ code: 'custom', path: [field], message: 'Serve per poterti ricontattare' });
-    if (d.due_date && d.due_date < new Date().toISOString().slice(0, 10)) {
+    if (d.due_date && d.due_date < romeToday()) {
       ctx.addIssue({ code: 'custom', path: ['due_date'], message: 'La data è già passata' });
     }
   });
@@ -80,6 +81,11 @@ export async function submitRequest(_prev: SubmitState, formData: FormData): Pro
 
   const fieldErrors: Record<string, string> = {};
   const answers = collectAnswers(product, formData, fieldErrors);
+
+  const earliest = earliestDueDate(product.lead_time_days);
+  if (data.due_date && earliest && data.due_date < earliest) {
+    fieldErrors.due_date = `Servono circa ${product.lead_time_days} giorni: la prima data possibile è il ${formatDate(earliest)}. Se hai urgenza, scrivimi prima di inviare.`;
+  }
 
   const photos = PHOTO_UPLOAD
     ? formData.getAll('photos').filter((f): f is File => f instanceof File && f.size > 0)
@@ -156,6 +162,10 @@ export async function submitRequest(_prev: SubmitState, formData: FormData): Pro
   });
 
   return { status: 'ok', code: inserted.code };
+}
+
+function earliestDueDate(leadTimeDays: number | null) {
+  return leadTimeDays && leadTimeDays > 0 ? addDays(romeToday(), leadTimeDays) : null;
 }
 
 function collectAnswers(product: ProductWithQuestions, formData: FormData, errors: Record<string, string>): Answer[] {

@@ -61,3 +61,14 @@ function romeOffsetMinutes(d: Date) {
   const h = Number(m[1]);
   return h * 60 + Math.sign(h) * Number(m[2] ?? 0);
 }
+
+// Data di oggi "YYYY-MM-DD" in ora italiana (toISOString darebbe il giorno UTC, sbagliato tra mezzanotte e le 2).
+export function romeToday(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+export function addDays(isoDate: string, days: number) {
+  const d = new Date(`${isoDate}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}

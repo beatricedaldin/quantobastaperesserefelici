@@ -9,6 +9,7 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
   useTransition,
   type FormEvent,
   type ReactElement,
@@ -16,10 +17,12 @@ import {
 import { submitRequest, type SubmitState } from '@/app/(sito)/richiesta/actions';
 import { compressImage } from '@/lib/compress-image';
 import { PHOTO_UPLOAD } from '@/lib/features';
-import { whatsAppLink } from '@/lib/format';
+import { addDays, formatDate, romeToday, whatsAppLink } from '@/lib/format';
 import { CONTACT_LABEL, CONTACT_PREFS, OCCASIONS, type ContactPref, type ProductQuestion, type ProductWithQuestions } from '@/lib/types';
 
 type Photo = { file: File; url: string };
+
+const noSubscribe = () => () => {};
 
 export function RequestForm({
   product,
@@ -36,6 +39,13 @@ export function RequestForm({
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
+  // Solo nel browser (null in prerender): una data fissata in build diventerebbe vecchia.
+  const lead = product.lead_time_days;
+  const earliest = useSyncExternalStore(
+    noSubscribe,
+    () => (lead && lead > 0 ? addDays(romeToday(), lead) : romeToday()),
+    () => null,
+  );
   const topRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -183,12 +193,22 @@ export function RequestForm({
               ))}
             </select>
           </Field>
-          <Field label="Entro quando ti serve?" help="Lascia vuoto se non hai fretta" error={errors.due_date}>
-            <input type="date" name="due_date" className="input" />
-          </Field>
           <Field label="Quanti pezzi?" error={errors.quantity}>
             <input type="number" name="quantity" min={1} max={50} defaultValue={1} className="input" />
           </Field>
+          <div className="sm:col-span-2">
+            <Field
+              label="Entro quando ti serve?"
+              help={
+                product.lead_time_days && earliest
+                  ? `Servono circa ${product.lead_time_days} giorni: dal ${formatDate(earliest, { year: undefined })} in poi. Vuoto se non hai fretta.`
+                  : 'Lascia vuoto se non hai fretta'
+              }
+              error={errors.due_date}
+            >
+              <input type="date" name="due_date" min={earliest ?? undefined} className="input sm:max-w-xs" />
+            </Field>
+          </div>
         </div>
       </fieldset>
 

@@ -28,9 +28,15 @@ export default function RichiestePage({ searchParams }: PageProps<'/admin/richie
     <>
       <PageTitle
         action={
-          <Link href="/admin/richieste/nuova" className="btn-giallo btn-piccolo">
-            + Aggiungi a mano
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {/* <a> e non <Link>: è un download, non una pagina da prefetchare. */}
+            <a href="/admin/richieste/esporta" download className="btn-bianco btn-piccolo">
+              Scarica tutte (Excel)
+            </a>
+            <Link href="/admin/richieste/nuova" className="btn-giallo btn-piccolo">
+              + Aggiungi a mano
+            </Link>
+          </div>
         }
       >
         Richieste
