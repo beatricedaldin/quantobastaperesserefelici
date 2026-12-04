@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
-import { Loading, PageTitle, PaymentChip, StatusChip } from '@/components/admin/ui';
+import { AnchorButton, EmptyState, List, LoadingState, PageHeader, SearchBar, Stack, Tabs } from '@/admin-kit';
+import { RequestListRow, type RequestListItem } from '@/components/admin/request-row';
 import { requireAdmin } from '@/lib/auth';
-import { formatDate, formatEuro } from '@/lib/format';
-import { SOURCE_LABEL, type RequestRow, type RequestStatus } from '@/lib/types';
+import { romeToday } from '@/lib/format';
+import type { RequestStatus } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Richieste' };
 export const instant = false;
@@ -26,22 +26,16 @@ const SORTS = [
 export default function RichiestePage({ searchParams }: PageProps<'/admin/richieste'>) {
   return (
     <>
-      <PageTitle
-        action={
-          <div className="flex flex-wrap gap-2">
-            {/* <a> e non <Link>: è un download, non una pagina da prefetchare. */}
-            <a href="/admin/richieste/esporta" download className="btn-bianco btn-piccolo">
-              Scarica tutte (Excel)
-            </a>
-            <Link href="/admin/richieste/nuova" className="btn-giallo btn-piccolo">
-              + Aggiungi a mano
-            </Link>
-          </div>
+      <PageHeader
+        title="Richieste"
+        actions={
+          // <a> e non <Link>: è un download, non una pagina da prefetchare.
+          <AnchorButton href="/admin/richieste/esporta" download size="sm" icon="download">
+            Scarica tutte (Excel)
+          </AnchorButton>
         }
-      >
-        Richieste
-      </PageTitle>
-      <Suspense fallback={<Loading />}>
+      />
+      <Suspense fallback={<LoadingState rows={5} />}>
         <RequestList searchParams={searchParams} />
       </Suspense>
     </>
@@ -87,86 +81,45 @@ async function RequestList({ searchParams }: Pick<PageProps<'/admin/richieste'>,
 
   const [{ data, error }, { data: counts }] = await Promise.all([query, supabase.from('requests').select('status')]);
   if (error) throw error;
-  const rows = (data ?? []) as Pick<
-    RequestRow,
-    'id' | 'code' | 'created_at' | 'product_name' | 'quantity' | 'customer_name' | 'status' | 'payment_status' | 'price' | 'due_date' | 'source'
-  >[];
+  const rows = (data ?? []) as RequestListItem[];
   const countFor = (statuses: RequestStatus[] | null) =>
     (counts ?? []).filter((c) => !statuses || statuses.includes(c.status as RequestStatus)).length;
+  const today = romeToday();
 
   return (
-    <div className="grid gap-4">
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
-        {TABS.map((t) => (
-          <Link
-            key={t.key}
-            href={href({ stato: t.key })}
-            aria-current={t.key === tab.key && !unpaidOnly ? 'page' : undefined}
-            className={t.key === tab.key && !unpaidOnly ? 'tab-attiva' : 'tab-spenta'}
-          >
-            {t.label} <span className="font-normal tabular-nums">{countFor(t.statuses)}</span>
-          </Link>
-        ))}
-        <Link
-          href={href({ pagamento: 'da-incassare' })}
-          aria-current={unpaidOnly ? 'page' : undefined}
-          className={unpaidOnly ? 'tab-attiva' : 'tab-spenta'}
-        >
-          Da incassare
-        </Link>
-      </div>
-
-      <form className="flex gap-2">
-        {!unpaidOnly && <input type="hidden" name="stato" value={tab.key} />}
-        {unpaidOnly && <input type="hidden" name="pagamento" value="da-incassare" />}
-        {sort.key !== SORTS[0].key && <input type="hidden" name="ordina" value={sort.key} />}
-        <input name="q" type="search" aria-label="Cerca tra le richieste" defaultValue={q} placeholder="Cerca per nome, codice o creazione" className="input min-w-0" />
-        <button className="btn-bianco">Cerca</button>
-      </form>
-
-      <nav aria-label="Ordina le richieste" className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-inchiostro/70">Ordina:</span>
-        {SORTS.map((o) => (
-          <Link
-            key={o.key}
-            href={href({ ...current, ordina: o.key })}
-            aria-current={o.key === sort.key ? 'true' : undefined}
-            className={o.key === sort.key ? 'tab-attiva' : 'tab-spenta'}
-          >
-            {o.label}
-          </Link>
-        ))}
-      </nav>
-
+    <Stack>
+      <Tabs
+        label="Filtra le richieste"
+        items={[
+          ...TABS.map((t) => ({ label: t.label, href: href({ stato: t.key }), active: t.key === tab.key && !unpaidOnly, count: countFor(t.statuses) })),
+          { label: 'Da incassare', href: href({ pagamento: 'da-incassare' }), active: unpaidOnly },
+        ]}
+      />
+      <SearchBar
+        label="Cerca tra le richieste"
+        placeholder="Nome, codice o creazione"
+        defaultValue={q}
+        keep={{
+          stato: unpaidOnly ? undefined : tab.key,
+          pagamento: unpaidOnly ? 'da-incassare' : undefined,
+          ordina: sort.key === SORTS[0].key ? undefined : sort.key,
+        }}
+      />
+      <Tabs
+        label="Ordina le richieste"
+        prefix="Ordina:"
+        size="sm"
+        items={SORTS.map((o) => ({ label: o.label, href: href({ ...current, ordina: o.key }), active: o.key === sort.key }))}
+      />
       {rows.length === 0 ? (
-        <p className="card text-center text-inchiostro/70">Nessuna richiesta in questa vista.</p>
+        <EmptyState title="Nessuna richiesta in questa vista">{q && 'Prova con un altro nome o codice.'}</EmptyState>
       ) : (
-        <ul className="grid gap-3">
+        <List label="Richieste">
           {rows.map((r) => (
-            <li key={r.id}>
-              <Link href={`/admin/richieste/${r.id}`} className="card card-link block p-4!">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-display text-lg font-medium">{r.customer_name}</span>
-                  <span className="text-sm text-inchiostro/70">{r.code}</span>
-                  <span className="ml-auto flex gap-1.5">
-                    <StatusChip status={r.status} />
-                    <PaymentChip status={r.payment_status} />
-                  </span>
-                </div>
-                <p className="mt-1">
-                  {r.product_name}
-                  {r.quantity > 1 && ` ×${r.quantity}`}
-                  {r.price != null && <span className="font-semibold"> · {formatEuro(r.price)}</span>}
-                </p>
-                <p className="mt-1 text-sm text-inchiostro/70">
-                  Arrivata il {formatDate(r.created_at)} da {SOURCE_LABEL[r.source]}
-                  {r.due_date && <strong className="text-arancio"> · serve entro il {formatDate(r.due_date)}</strong>}
-                </p>
-              </Link>
-            </li>
+            <RequestListRow key={r.id} r={r} today={today} />
           ))}
-        </ul>
+        </List>
       )}
-    </div>
+    </Stack>
   );
 }

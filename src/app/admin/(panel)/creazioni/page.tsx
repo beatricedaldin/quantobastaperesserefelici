@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
-import { Loading, PageTitle } from '@/components/admin/ui';
+import { Badge, EmptyState, LinkButton, List, ListRow, LoadingState, PageHeader, Thumb } from '@/admin-kit';
 import { requireAdmin } from '@/lib/auth';
 import { formatEuro } from '@/lib/format';
 
@@ -11,20 +10,16 @@ export const instant = false;
 export default function CreazioniPage() {
   return (
     <>
-      <PageTitle
-        action={
-          <Link href="/admin/creazioni/nuova" className="btn-rosa btn-piccolo">
-            + Nuova creazione
-          </Link>
+      <PageHeader
+        title="Creazioni"
+        description="Ogni creazione ha il suo modulo di richiesta: qui decidi cosa chiedere ai clienti, quante foto e il prezzo di partenza."
+        actions={
+          <LinkButton href="/admin/creazioni/nuova" variant="primary" icon="plus">
+            Nuova creazione
+          </LinkButton>
         }
-      >
-        Creazioni
-      </PageTitle>
-      <p className="-mt-4 mb-6 max-w-2xl text-inchiostro/70">
-        Ogni creazione ha il suo modulo di richiesta: qui decidi cosa chiedere ai clienti, quante foto e il prezzo di
-        partenza.
-      </p>
-      <Suspense fallback={<Loading />}>
+      />
+      <Suspense fallback={<LoadingState />}>
         <ProductList />
       </Suspense>
     </>
@@ -39,25 +34,21 @@ async function ProductList() {
     .order('sort');
   if (error) throw error;
 
+  if (!data?.length) return <EmptyState title="Ancora nessuna creazione" icon="brush" />;
+
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
-      {(data ?? []).map((p) => (
-        <li key={p.id}>
-          <Link href={`/admin/creazioni/${p.id}`} className={`card card-link flex items-center gap-4 p-4! ${p.active ? '' : 'border-dashed bg-transparent'}`}>
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-giallo-chiaro text-2xl" aria-hidden>
-              {p.emoji}
-            </span>
-            <span className="flex-1">
-              <span className="block font-display text-xl font-medium">{p.name}</span>
-              <span className="text-sm text-inchiostro/70">
-                {(p.product_questions as unknown as { count: number }[])[0]?.count ?? 0} domande
-                {p.price_from != null && ` · da ${formatEuro(p.price_from)}`}
-              </span>
-            </span>
-            {!p.active && <span className="chip bg-inchiostro/10">Nascosta</span>}
-          </Link>
-        </li>
+    <List label="Creazioni">
+      {data.map((p) => (
+        <ListRow
+          key={p.id}
+          href={`/admin/creazioni/${p.id}`}
+          dimmed={!p.active}
+          leading={<Thumb>{p.emoji}</Thumb>}
+          title={p.name}
+          meta={`${(p.product_questions as unknown as { count: number }[])[0]?.count ?? 0} domande${p.price_from != null ? ` · da ${formatEuro(p.price_from)}` : ''}`}
+          badges={!p.active && <Badge>Nascosta</Badge>}
+        />
       ))}
-    </ul>
+    </List>
   );
 }

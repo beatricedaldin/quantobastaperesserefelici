@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
-import { Loading, PageTitle } from '@/components/admin/ui';
+import { Badge, EmptyState, LinkButton, List, ListRow, LoadingState, PageHeader, SectionTitle, Stack } from '@/admin-kit';
+import { DayBlock } from '@/components/admin/due-date';
 import { requireAdmin } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import type { EventItem } from '@/lib/types';
@@ -12,16 +12,15 @@ export const instant = false;
 export default function AdminEventiPage() {
   return (
     <>
-      <PageTitle
-        action={
-          <Link href="/admin/eventi/nuovo" className="btn-rosa btn-piccolo">
-            + Nuovo evento
-          </Link>
+      <PageHeader
+        title="Eventi e mercatini"
+        actions={
+          <LinkButton href="/admin/eventi/nuovo" variant="primary" icon="plus">
+            Nuovo evento
+          </LinkButton>
         }
-      >
-        Eventi e mercatini
-      </PageTitle>
-      <Suspense fallback={<Loading />}>
+      />
+      <Suspense fallback={<LoadingState />}>
         <EventList />
       </Suspense>
     </>
@@ -39,36 +38,42 @@ async function EventList() {
   const past = events.filter(isPast);
 
   return (
-    <div className="grid gap-8">
+    <Stack gap="lg">
       <EventGroup title="In arrivo" events={upcoming} empty="Nessun evento in programma." />
       <EventGroup title="Passati" events={past} empty="Ancora nessun evento passato." muted />
-    </div>
+    </Stack>
   );
 }
 
 function EventGroup({ title, events, empty, muted }: { title: string; events: EventItem[]; empty: string; muted?: boolean }) {
   return (
-    <section>
-      <h2 className="mb-3 font-display text-xl font-medium">{title}</h2>
+    <Stack gap="sm">
+      <SectionTitle>{title}</SectionTitle>
       {events.length === 0 ? (
-        <p className="text-inchiostro/70">{empty}</p>
+        <EmptyState title={empty} icon="calendar" />
       ) : (
-        <ul className={`grid gap-3 ${muted ? '[&_a]:bg-transparent' : ''}`}>
+        <List label={title}>
           {events.map((e) => (
-            <li key={e.id}>
-              <Link href={`/admin/eventi/${e.id}`} className="card flex flex-wrap items-center gap-3 p-4 card-link">
-                <span className="w-full sm:w-52 font-display text-lg font-medium">{formatDateTime(e.starts_at)}</span>
-                <span className="flex-1">
-                  {e.title}
-                  {e.city && <span className="text-inchiostro/70"> · {e.city}</span>}
-                </span>
-                {e.live_portraits && <span className="chip bg-rosa-chiaro text-rosa">Dal vivo</span>}
-                {!e.published && <span className="chip bg-inchiostro/10">Bozza</span>}
-              </Link>
-            </li>
+            <ListRow
+              key={e.id}
+              href={`/admin/eventi/${e.id}`}
+              dimmed={muted}
+              leading={<DayBlock date={e.starts_at} tone={muted ? 'neutral' : 'info'} />}
+              title={e.title}
+              subtitle={e.city}
+              meta={formatDateTime(e.starts_at)}
+              badges={
+                (e.live_portraits || !e.published) && (
+                  <>
+                    {e.live_portraits && <Badge tone="primary">Dal vivo</Badge>}
+                    {!e.published && <Badge>Bozza</Badge>}
+                  </>
+                )
+              }
+            />
           ))}
-        </ul>
+        </List>
       )}
-    </section>
+    </Stack>
   );
 }

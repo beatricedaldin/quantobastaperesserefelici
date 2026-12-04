@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
 import { deleteResolvedLogs, resolveAllLogs, resolveLog } from '@/app/admin/actions';
-import { ConfirmAction } from '@/components/admin/action-form';
-import { Loading, PageTitle } from '@/components/admin/ui';
+import { Badge, ButtonRow, Card, CodeBlock, ConfirmAction, Disclosure, EmptyState, KeyValue, LoadingState, PageHeader, Stack, Tabs, type Tone } from '@/admin-kit';
 import { requireAdmin } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 
@@ -24,26 +22,26 @@ type LogRow = {
   resolved_at: string | null;
 };
 
-const SOURCE_INFO: Record<string, { label: string; color: string }> = {
-  render: { label: 'Pagina', color: 'bg-viola-chiaro' },
-  route: { label: 'API', color: 'bg-viola-chiaro' },
-  action: { label: 'Salvataggio', color: 'bg-giallo-chiaro' },
-  proxy: { label: 'Accesso', color: 'bg-giallo-chiaro' },
-  client: { label: 'Browser', color: 'bg-menta-chiaro' },
-  form: { label: 'Modulo richieste', color: 'bg-rosa-chiaro' },
-  cron: { label: 'Job notturno', color: 'bg-inchiostro/10' },
-  email: { label: 'Email', color: 'bg-inchiostro/10' },
+const SOURCE_INFO: Record<string, { label: string; tone: Tone }> = {
+  render: { label: 'Pagina', tone: 'info' },
+  route: { label: 'API', tone: 'info' },
+  action: { label: 'Salvataggio', tone: 'warning' },
+  proxy: { label: 'Accesso', tone: 'warning' },
+  client: { label: 'Browser', tone: 'success' },
+  form: { label: 'Modulo richieste', tone: 'primary' },
+  cron: { label: 'Job notturno', tone: 'neutral' },
+  email: { label: 'Email', tone: 'neutral' },
 };
 
 export default function LogPage({ searchParams }: PageProps<'/admin/log'>) {
   return (
     <>
-      <PageTitle>Registro errori</PageTitle>
-      <p className="-mt-4 mb-6 max-w-2xl text-inchiostro/70">
-        Qui finiscono gli errori del sito: pagine che non si caricano, salvataggi falliti, problemi nel browser dei
-        visitatori. Gli errori uguali sono raggruppati. Quando un problema è sistemato, segnalo come risolto.
-      </p>
-      <Suspense fallback={<Loading />}>
+      <PageHeader
+        title="Registro errori"
+        back={{ href: '/admin/impostazioni?sezione=sistema', label: 'Impostazioni' }}
+        description="Qui finiscono gli errori del sito: pagine che non si caricano, salvataggi falliti, problemi nel browser dei visitatori. Gli errori uguali sono raggruppati. Quando un problema è sistemato, segnalo come risolto."
+      />
+      <Suspense fallback={<LoadingState />}>
         <LogList searchParams={searchParams} />
       </Suspense>
     </>
@@ -61,78 +59,67 @@ async function LogList({ searchParams }: Pick<PageProps<'/admin/log'>, 'searchPa
   const logs = (data ?? []) as LogRow[];
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href="/admin/log"
-          className={showResolved ? 'tab-spenta' : 'tab-attiva'}
-        >
-          Da guardare
-        </Link>
-        <Link
-          href="/admin/log?vista=risolti"
-          className={showResolved ? 'tab-attiva' : 'tab-spenta'}
-        >
-          Risolti
-        </Link>
-        <span className="ml-auto">
-          {!showResolved && logs.length > 0 && (
+    <Stack>
+      <Tabs
+        label="Vista"
+        items={[
+          { label: 'Da guardare', href: '/admin/log', active: !showResolved },
+          { label: 'Risolti', href: '/admin/log?vista=risolti', active: showResolved },
+        ]}
+      />
+      {logs.length > 0 && (
+        <ButtonRow>
+          {showResolved ? (
+            <ConfirmAction action={deleteResolvedLogs} label="Svuota risolti" variant="danger" confirmText="Eliminare definitivamente gli errori risolti?" />
+          ) : (
             <ConfirmAction action={resolveAllLogs} label="Segna tutti risolti" confirmText="Segnare tutti gli errori come risolti?" />
           )}
-          {showResolved && logs.length > 0 && (
-            <ConfirmAction action={deleteResolvedLogs} label="Svuota risolti" confirmText="Eliminare definitivamente gli errori risolti?" />
-          )}
-        </span>
-      </div>
+        </ButtonRow>
+      )}
 
       {logs.length === 0 ? (
-        <p className="card text-center text-inchiostro/70">{showResolved ? 'Nessun errore risolto.' : 'Nessun errore. Tutto in ordine.'}</p>
+        <EmptyState title={showResolved ? 'Nessun errore risolto.' : 'Nessun errore. Tutto in ordine.'} icon="check" />
       ) : (
-        <ul className="grid gap-3">
-          {logs.map((l) => {
-            const info = SOURCE_INFO[l.source] ?? { label: l.source, color: 'bg-inchiostro/10' };
-            return (
-              <li key={l.id} className="card min-w-0 p-4!">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`chip ${info.color} text-inchiostro`}>{info.label}</span>
-                  {l.occurrences > 1 && <span className="chip bg-rosa text-white">×{l.occurrences}</span>}
-                  <span className="text-sm text-inchiostro/70">ultima volta {formatDateTime(l.last_seen_at)}</span>
-                  {!l.resolved_at && (
-                    <span className="ml-auto">
-                      <ConfirmAction action={resolveLog.bind(null, l.id)} label="Risolto" confirmText="Segnare questo errore come risolto?" />
-                    </span>
+        logs.map((l) => {
+          const info = SOURCE_INFO[l.source] ?? { label: l.source, tone: 'neutral' as const };
+          return (
+            <Card key={l.id}>
+              <Stack gap="sm">
+                <ButtonRow>
+                  <Badge tone={info.tone}>{info.label}</Badge>
+                  {l.occurrences > 1 && (
+                    <Badge tone="danger" solid>
+                      ×{l.occurrences}
+                    </Badge>
                   )}
-                </div>
-                <p className="mt-2 font-mono text-sm break-words">{l.message}</p>
-                {l.path && <p className="mt-1 text-sm text-inchiostro/70">Pagina: {l.path}</p>}
-                <details className="mt-2 text-sm">
-                  <summary className="cursor-pointer font-semibold">Dettagli tecnici</summary>
-                  <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                    <dt className="font-semibold">Prima volta</dt>
-                    <dd>{formatDateTime(l.first_seen_at)}</dd>
-                    {l.digest && (
-                      <>
-                        <dt className="font-semibold">Digest</dt>
-                        <dd className="font-mono">{l.digest}</dd>
-                      </>
-                    )}
-                    {l.resolved_at && (
-                      <>
-                        <dt className="font-semibold">Risolto</dt>
-                        <dd>{formatDateTime(l.resolved_at)}</dd>
-                      </>
-                    )}
-                  </dl>
-                  {Object.keys(l.context ?? {}).length > 0 && (
-                    <pre className="mt-2 overflow-x-auto rounded-xl bg-inchiostro/5 p-3 text-xs">{JSON.stringify(l.context, null, 2)}</pre>
-                  )}
-                  {l.stack && <pre className="mt-2 overflow-x-auto rounded-xl bg-inchiostro/5 p-3 text-xs">{l.stack}</pre>}
-                </details>
-              </li>
-            );
-          })}
-        </ul>
+                  <span className="ak-muted ak-small">ultima volta {formatDateTime(l.last_seen_at)}</span>
+                </ButtonRow>
+                <p className="ak-mono">{l.message}</p>
+                {l.path && <p className="ak-muted ak-small">Pagina: {l.path}</p>}
+                <Disclosure summary="Dettagli tecnici">
+                  <KeyValue
+                    items={[
+                      ['Prima volta', formatDateTime(l.first_seen_at)],
+                      l.digest && [
+                        'Digest',
+                        <span key="digest" className="ak-mono">
+                          {l.digest}
+                        </span>,
+                      ],
+                      l.resolved_at && ['Risolto', formatDateTime(l.resolved_at)],
+                    ]}
+                  />
+                  {Object.keys(l.context ?? {}).length > 0 && <CodeBlock>{JSON.stringify(l.context, null, 2)}</CodeBlock>}
+                  {l.stack && <CodeBlock>{l.stack}</CodeBlock>}
+                </Disclosure>
+                {!l.resolved_at && (
+                  <ConfirmAction action={resolveLog.bind(null, l.id)} label="Segna risolto" confirmText="Segnare questo errore come risolto?" />
+                )}
+              </Stack>
+            </Card>
+          );
+        })
       )}
-    </div>
+    </Stack>
   );
 }

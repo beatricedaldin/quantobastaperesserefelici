@@ -4,6 +4,8 @@ import { randomBytes } from 'node:crypto';
 import { refresh, updateTag } from 'next/cache';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
+import { normalizeAppearance } from '@/admin-kit/appearance';
+import { appearanceConfig } from '@/components/admin/appearance';
 import { requireAdmin } from '@/lib/auth';
 import { TAG } from '@/lib/data/public';
 import { describe, logError } from '@/lib/log';
@@ -478,16 +480,38 @@ const settingsSchema = z.object({
   photo_retention_days: z.coerce.number().int().min(1).max(365),
 });
 
-export async function saveSettings(formData: FormData): Promise<ActionResult> {
+async function updateSettings(row: Record<string, unknown>) {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase
+    .from('settings')
+    .update({ ...row, updated_at: new Date().toISOString() })
+    .eq('id', true);
+  // PGRST204: colonna assente, cioè migrazione non ancora applicata.
+  if (error?.code === 'PGRST204') throw new UserError('Manca un aggiornamento del database: esegui le migrazioni');
+  if (error) throw error;
+  updateTag(TAG.settings);
+}
+
+const requestSettingsSchema = settingsSchema.pick({ accepting_requests: true, closed_message: true, photo_retention_days: true });
+const contactSettingsSchema = settingsSchema.pick({ whatsapp_number: true, instagram_handle: true, contact_email: true });
+const siteSettingsSchema = settingsSchema.pick({ about_title: true, about_text: true });
+
+export async function saveRequestSettings(formData: FormData): Promise<ActionResult> {
+  return run(async () => updateSettings(parse(requestSettingsSchema, formData)));
+}
+
+export async function saveContactSettings(formData: FormData): Promise<ActionResult> {
+  return run(async () => updateSettings(parse(contactSettingsSchema, formData)));
+}
+
+export async function saveSiteSettings(formData: FormData): Promise<ActionResult> {
+  return run(async () => updateSettings(parse(siteSettingsSchema, formData)));
+}
+
+export async function saveAppearance(formData: FormData): Promise<ActionResult> {
   return run(async () => {
-    const { supabase } = await requireAdmin();
-    const row = parse(settingsSchema, formData);
-    const { error } = await supabase
-      .from('settings')
-      .update({ ...row, updated_at: new Date().toISOString() })
-      .eq('id', true);
-    if (error) throw error;
-    updateTag(TAG.settings);
+    const admin_theme = normalizeAppearance(Object.fromEntries(formData), appearanceConfig);
+    await updateSettings({ admin_theme });
   });
 }
 

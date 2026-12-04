@@ -105,6 +105,8 @@ export type Settings = {
   about_title: string;
   about_text: string;
   photo_retention_days: number;
+  /** Aspetto del pannello; va letto con normalizeAppearance(). */
+  admin_theme?: unknown;
 };
 
 export type ProductQuestion = {

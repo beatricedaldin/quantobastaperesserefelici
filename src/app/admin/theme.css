@@ -1,0 +1,62 @@
+/*
+  Tema del pannello: colori, font, raggi e densità si cambiano solo qui.
+  --font-titoli e --font-testo sono dichiarati con next/font in app/layout.tsx.
+*/
+.ak-root {
+  color-scheme: light;
+
+  --ak-bg: #fbf6ec;
+  --ak-surface: #fffdf9;
+  --ak-surface-sunken: #f4ecde;
+  --ak-text: #2a2135;
+  --ak-text-muted: #5d5468;
+  --ak-border: #e6ddd0;
+  --ak-border-strong: #82778a;
+
+  --ak-primary: #a82253;
+  --ak-primary-hover: #82173f;
+  --ak-on-primary: #ffffff;
+  --ak-primary-soft: #f8dbe0;
+  --ak-on-primary-soft: #7d173d;
+
+  --ak-neutral: #4d4458;
+  --ak-on-neutral: #ffffff;
+  --ak-neutral-soft: #ece6e0;
+  --ak-on-neutral-soft: #3b3246;
+  --ak-info: #4c449c;
+  --ak-on-info: #ffffff;
+  --ak-info-soft: #e2dff4;
+  --ak-on-info-soft: #352f78;
+  --ak-success: #1c5c4b;
+  --ak-on-success: #ffffff;
+  --ak-success-soft: #d6ebdf;
+  --ak-on-success-soft: #13463a;
+  --ak-warning: #a8431a;
+  --ak-on-warning: #ffffff;
+  --ak-warning-soft: #fbebbd;
+  --ak-on-warning-soft: #6b3800;
+  --ak-danger: #b42318;
+  --ak-on-danger: #ffffff;
+  --ak-danger-soft: #fdeae8;
+  --ak-on-danger-soft: #8c1b12;
+
+  --ak-focus: #4c449c;
+  --ak-chart: #4c449c;
+  --ak-backdrop: rgb(42 33 53 / 0.6);
+  --ak-brand-bg: #4c449c;
+  --ak-brand-text: #fbf6ec;
+  --ak-brand-accent: #f8cc63;
+
+  --ak-font-body: var(--font-testo), ui-sans-serif, system-ui, sans-serif;
+  --ak-font-display: var(--font-titoli), ui-serif, Georgia, serif;
+  --ak-display-weight: 550;
+  --ak-display-tracking: -0.015em;
+
+  --ak-radius: 16px;
+  --ak-radius-control: 999px;
+  --ak-radius-pill: 999px;
+  --ak-radius-multiline: 12px;
+  --ak-control-height: 2.875rem;
+  --ak-space: 1rem;
+  --ak-shadow: 0 18px 40px -22px rgb(42 33 53 / 0.5);
+}

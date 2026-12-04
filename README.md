@@ -18,6 +18,12 @@ Next.js 16 (App Router, Cache Components) + Supabase (Postgres, Auth, Storage).
 I dati pubblici (impostazioni, creazioni, eventi) sono in cache (`'use cache'` + `cacheTag`) e vengono invalidati
 dalle azioni del pannello con `updateTag`. Le pagine admin leggono la sessione dentro `<Suspense>`.
 
+## Pannello
+
+I componenti riutilizzabili stanno in `src/admin-kit` (vedi il suo README). L'aspetto si cambia da **Impostazioni → Aspetto**;
+temi e caratteri disponibili sono in `src/components/admin/appearance.ts`. In sviluppo `/anteprima-admin` mostra il
+pannello con dati finti.
+
 ## Configurazione Supabase
 
 1. **SQL Editor**: eseguire in ordine i file in `supabase/migrations/`.
