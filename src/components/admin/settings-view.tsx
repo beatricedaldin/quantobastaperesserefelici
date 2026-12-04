@@ -7,6 +7,7 @@ const SECTIONS = [
   ['richieste', 'Richieste'],
   ['contatti', 'Contatti'],
   ['sito', 'Sito'],
+  ['account', 'Account'],
   ['sistema', 'Sistema'],
 ] as const;
 
@@ -20,12 +21,14 @@ export function SettingsView({
   section,
   settings: s,
   appearance,
+  account,
   actions,
 }: {
   base: string;
   section: SectionId;
   settings: Settings;
   appearance: ReactNode;
+  account: ReactNode;
   actions: { requests: Save; contacts: Save; site: Save };
 }) {
   return (
@@ -77,6 +80,7 @@ export function SettingsView({
             </FieldGroup>
           </ActionForm>
         )}
+        {section === 'account' && account}
         {section === 'sistema' && (
           <Stack>
             <h2 className="ak-h2">Registro errori</h2>

@@ -1,3 +1,4 @@
+import type { AgendaEvent } from '@/components/admin/agenda-view';
 import type { StatsRow } from '@/lib/data/stats';
 import { addDays, romeToday } from '@/lib/format';
 
@@ -44,4 +45,12 @@ export function fakeRows(now = new Date()): StatsRow[] {
       delivered_at: status === 'consegnata' ? `${addDays(today, Math.min(0, -ago + 15))}T10:00:00.000Z` : null,
     };
   }).sort((a, b) => b.created_at.localeCompare(a.created_at)) as StatsRow[];
+}
+
+export function fakeEvents(now = new Date()): AgendaEvent[] {
+  const today = romeToday(now);
+  return [
+    { id: '1', title: 'Mercatino di Natale', city: 'Treviso', starts_at: `${addDays(today, 4)}T09:00:00.000Z`, published: true, live_portraits: true },
+    { id: '2', title: 'Fiera dell’artigianato', city: 'Padova', starts_at: `${addDays(today, 16)}T14:00:00.000Z`, published: false, live_portraits: false },
+  ];
 }

@@ -6,6 +6,8 @@ import {
   type RequestSource,
   type RequestStatus,
 } from '../types';
+import { romeToday } from '../format';
+import { dueAmount, isOrder, orderDate, paidAmount } from './accounts';
 
 export type StatsRow = {
   id: string;
@@ -35,12 +37,6 @@ const ACTIVE: RequestStatus[] = ['accettata', 'in_lavorazione', 'pronta'];
 const TO_HANDLE: RequestStatus[] = ['nuova', 'in_attesa_info'];
 const DAY = 86_400_000;
 
-function paidAmount(r: StatsRow) {
-  if (r.payment_status === 'pagato') return r.price ?? 0;
-  if (r.payment_status === 'acconto') return r.deposit;
-  return 0;
-}
-
 function countBy(rows: StatsRow[], key: (r: StatsRow) => string | null, limit = 8): Bucket[] {
   const map = new Map<string, number>();
   for (const r of rows) {
@@ -58,8 +54,8 @@ function countBy(rows: StatsRow[], key: (r: StatsRow) => string | null, limit = 
 
 export function computeStats(rows: StatsRow[], now = new Date()) {
   const thisMonth = now.toISOString().slice(0, 7);
-  const thisYear = now.getFullYear();
-  const valid = rows.filter((r) => r.status !== 'annullata');
+  const thisYear = romeToday(now).slice(0, 4);
+  const orders = rows.filter(isOrder);
 
   const months: Bucket[] = [];
   for (let i = 11; i >= 0; i--) {
@@ -93,12 +89,8 @@ export function computeStats(rows: StatsRow[], now = new Date()) {
       thisMonth: rows.filter((r) => r.created_at.startsWith(thisMonth)).length,
       toHandle: rows.filter((r) => TO_HANDLE.includes(r.status)).length,
       active: rows.filter((r) => ACTIVE.includes(r.status)).length,
-      earnedYear: valid
-        .filter((r) => new Date(r.created_at).getFullYear() === thisYear)
-        .reduce((s, r) => s + paidAmount(r), 0),
-      outstanding: valid
-        .filter((r) => r.price != null && r.payment_status !== 'pagato' && r.status !== 'nuova')
-        .reduce((s, r) => s + Math.max(0, (r.price ?? 0) - paidAmount(r)), 0),
+      earnedYear: orders.filter((r) => orderDate(r).startsWith(`${thisYear}-`)).reduce((s, r) => s + paidAmount(r), 0),
+      outstanding: orders.reduce((s, r) => s + dueAmount(r), 0),
       conversion: decided.length ? Math.round((converted.length / decided.length) * 100) : null,
       avgDays,
     },

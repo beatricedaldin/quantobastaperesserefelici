@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { LoadingState, PageHeader } from '@/admin-kit';
+import { AccountSettings } from '@/components/admin/account-settings';
 import { settingsSection, SettingsView } from '@/components/admin/settings-view';
 import { fakeSave } from '../../actions';
 import { BASE } from '../../data';
@@ -39,6 +40,7 @@ async function Sections({ searchParams }: Pick<PageProps<'/anteprima-admin/impos
       section={section}
       settings={SETTINGS}
       appearance={<PreviewAppearance />}
+      account={<AccountSettings email="prova@example.com" action={fakeSave} />}
       actions={{ requests: fakeSave, contacts: fakeSave, site: fakeSave }}
     />
   );

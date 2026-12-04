@@ -1,7 +1,14 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { saveAppearance, saveContactSettings, saveRequestSettings, saveSiteSettings } from '@/app/admin/actions';
+import {
+  changeOwnPassword,
+  saveAppearance,
+  saveContactSettings,
+  saveRequestSettings,
+  saveSiteSettings,
+} from '@/app/admin/actions';
 import { AppearanceForm, LoadingState, normalizeAppearance, PageHeader } from '@/admin-kit';
+import { AccountSettings } from '@/components/admin/account-settings';
 import { appearanceConfig } from '@/components/admin/appearance';
 import { settingsSection, SettingsView } from '@/components/admin/settings-view';
 import { requireAdmin } from '@/lib/auth';
@@ -23,7 +30,7 @@ export default function ImpostazioniPage({ searchParams }: PageProps<'/admin/imp
 
 async function Sections({ searchParams }: Pick<PageProps<'/admin/impostazioni'>, 'searchParams'>) {
   const section = settingsSection((await searchParams).sezione);
-  const { supabase } = await requireAdmin();
+  const { supabase, email } = await requireAdmin();
   const { data, error } = await supabase.from('settings').select('*').single();
   if (error) throw error;
   const settings = data as Settings;
@@ -34,7 +41,9 @@ async function Sections({ searchParams }: Pick<PageProps<'/admin/impostazioni'>,
       section={section}
       settings={settings}
       appearance={<AppearanceForm config={appearanceConfig} value={normalizeAppearance(settings.admin_theme, appearanceConfig)} action={saveAppearance} />}
+      account={<AccountSettings email={email} action={changeOwnPassword} />}
       actions={{ requests: saveRequestSettings, contacts: saveContactSettings, site: saveSiteSettings }}
     />
   );
 }
+

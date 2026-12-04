@@ -24,6 +24,10 @@ I componenti riutilizzabili stanno in `src/admin-kit` (vedi il suo README). L'as
 temi e caratteri disponibili sono in `src/components/admin/appearance.ts`. In sviluppo `/anteprima-admin` mostra il
 pannello con dati finti.
 
+**Agenda** mostra consegne aperte ed eventi per settimana e scarica un file `.ics` da aprire nel calendario del telefono
+(il file è una copia del momento: per aggiornarlo si scarica di nuovo, gli eventi già importati vengono aggiornati).
+**Conti** conta ogni ordine nel mese in cui è stato accettato, perché non esiste una data di pagamento.
+
 ## Configurazione Supabase
 
 1. **SQL Editor**: eseguire in ordine i file in `supabase/migrations/`.

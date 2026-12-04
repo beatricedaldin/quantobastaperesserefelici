@@ -6,7 +6,9 @@ import { redirect, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 import { normalizeAppearance } from '@/admin-kit/appearance';
 import { appearanceConfig } from '@/components/admin/appearance';
+import { PASSWORD_MIN } from '@/components/admin/account-settings';
 import { requireAdmin } from '@/lib/auth';
+import { createPublicClient } from '@/lib/supabase/public';
 import { TAG } from '@/lib/data/public';
 import { describe, logError } from '@/lib/log';
 import { formatDate, formatEuro, romeLocalToIso } from '@/lib/format';
@@ -512,6 +514,43 @@ export async function saveAppearance(formData: FormData): Promise<ActionResult> 
   return run(async () => {
     const admin_theme = normalizeAppearance(Object.fromEntries(formData), appearanceConfig);
     await updateSettings({ admin_theme });
+  });
+}
+
+// Account ------------------------------------------------------------------------
+
+function readNewPassword(formData: FormData) {
+  const next = String(formData.get('new_password') ?? '');
+  if (next.length < PASSWORD_MIN) throw new UserError(`La nuova password deve avere almeno ${PASSWORD_MIN} caratteri`);
+  // Supabase (bcrypt) considera solo i primi 72 byte.
+  if (Buffer.byteLength(next) > 72) throw new UserError('La nuova password è troppo lunga');
+  if (next !== String(formData.get('confirm_password') ?? '')) throw new UserError('Le due nuove password non coincidono');
+  return next;
+}
+
+function passwordError(error: { code?: string; message: string }): never {
+  if (error.code === 'same_password') throw new UserError('La nuova password è uguale a quella attuale');
+  if (error.code === 'weak_password') throw new UserError('Password troppo debole: allungala o aggiungi numeri e simboli');
+  if (error.code === 'reauthentication_needed') {
+    throw new UserError('Supabase chiede una conferma via email: disattiva "Secure password change" nelle impostazioni di Authentication');
+  }
+  throw error;
+}
+
+export async function changeOwnPassword(formData: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase, email } = await requireAdmin();
+    const next = readNewPassword(formData);
+
+    // Verifica con un client senza cookie, per non toccare la sessione in uso.
+    const check = createPublicClient();
+    const { error: wrong } = await check.auth.signInWithPassword({ email, password: String(formData.get('current_password') ?? '') });
+    if (wrong) throw new UserError('La password attuale non è corretta');
+    await check.auth.signOut({ scope: 'local' });
+
+    const { error } = await supabase.auth.updateUser({ password: next });
+    if (error) passwordError(error);
+    if (formData.get('sign_out_others') === 'on') await supabase.auth.signOut({ scope: 'others' });
   });
 }
 

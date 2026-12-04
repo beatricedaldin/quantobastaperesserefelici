@@ -1,15 +1,27 @@
+import { cx } from './cx';
 import { Card } from './ui';
 
 export type Datum = { label: string; value: number };
 
-export function BarList({ title, data, empty = 'Ancora nessun dato.' }: { title: string; data: Datum[]; empty?: string }) {
+export function BarList({
+  title,
+  data,
+  empty = 'Ancora nessun dato.',
+  format,
+}: {
+  title: string;
+  data: Datum[];
+  empty?: string;
+  /** Con un formato (es. importi in euro) la colonna dei valori si allarga. */
+  format?: (value: number) => string;
+}) {
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <Card title={title}>
       {data.length === 0 ? (
         <p className="ak-muted">{empty}</p>
       ) : (
-        <ul className="ak-barlist">
+        <ul className={cx('ak-barlist', format && 'ak-barlist--wide')}>
           {data.map((d) => (
             <li key={d.label}>
               <span className="ak-barlist__label" title={d.label}>
@@ -18,7 +30,7 @@ export function BarList({ title, data, empty = 'Ancora nessun dato.' }: { title:
               <span className="ak-barlist__track" aria-hidden>
                 <span style={{ width: `${(d.value / max) * 100}%` }} />
               </span>
-              <span className="ak-barlist__value">{d.value}</span>
+              <span className="ak-barlist__value">{format ? format(d.value) : d.value}</span>
             </li>
           ))}
         </ul>

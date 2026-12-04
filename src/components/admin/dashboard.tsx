@@ -27,8 +27,8 @@ export function Dashboard({ rows, now = new Date(), base = '/admin' }: { rows: S
   const current: StatItem[] = [
     { label: 'Da gestire', value: s.kpi.toHandle, href: `${list}?stato=da-gestire`, tone: 'primary' },
     { label: 'In corso', value: s.kpi.active, href: `${list}?stato=in-corso`, tone: 'info' },
-    { label: 'Ancora da incassare', value: formatEuro(s.kpi.outstanding), href: `${list}?pagamento=da-incassare`, tone: 'warning' },
-    { label: 'Incassato quest’anno', value: formatEuro(s.kpi.earnedYear), tone: 'success' },
+    { label: 'Ancora da incassare', value: formatEuro(s.kpi.outstanding), href: `${base}/conti`, tone: 'warning' },
+    { label: 'Incassato quest’anno', value: formatEuro(s.kpi.earnedYear), href: `${base}/conti`, tone: 'success' },
   ];
   const trend: StatItem[] = [
     { label: 'Richieste questo mese', value: s.kpi.thisMonth },

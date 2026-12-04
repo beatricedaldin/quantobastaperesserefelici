@@ -83,7 +83,7 @@ Il colore personalizzato viene scurito o schiarito quando serve a mantenere il c
 | `shell.tsx`, `nav.tsx` | `AdminTheme`, `AdminShell` (barra laterale su desktop, barra in basso su telefono) |
 | `ui.tsx` | `PageHeader`, `BackLink`, `Card`, `Stack`, `Columns`, `Button`, `LinkButton`, `AnchorButton`, `ActionGrid`, `Badge`, `Notice`, `Disclosure`, `CodeBlock` |
 | `data.tsx` | `StatGrid`, `List`, `ListRow`, `DateBlock`, `Thumb`, `DataTable`, `Tabs`, `SearchBar`, `KeyValue`, `Prose`, `Timeline`, `Gallery` |
-| `charts.tsx` | `BarList`, `ColumnChart` |
+| `charts.tsx` | `BarList` (con `format` per gli importi), `ColumnChart` |
 | `form.tsx` | `Field`, `Input`, `Select`, `Textarea`, `Check`, `Switch`, `FieldRow`, `FieldGroup` |
 | `actions.tsx` | `ActionForm` (salvataggio con esito), `ConfirmAction` (finestra di conferma), `CopyButton` |
 | `states.tsx`, `error-state.tsx` | `EmptyState`, `LoadingState`, `ErrorState` |

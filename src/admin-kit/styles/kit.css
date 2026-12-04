@@ -265,6 +265,7 @@
   /* Grafici */
   .ak-barlist { display: grid; gap: 0.625rem; font-size: 0.875rem; }
   .ak-barlist li { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) 2rem; align-items: center; gap: 0.625rem; }
+  .ak-barlist--wide li { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) 5.5rem; }
   .ak-barlist__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ak-barlist__track { height: 0.625rem; background: var(--ak-surface-sunken); border-radius: var(--ak-radius-pill); overflow: hidden; }
   .ak-barlist__track > span { display: block; height: 100%; background: var(--ak-chart); border-radius: inherit; }

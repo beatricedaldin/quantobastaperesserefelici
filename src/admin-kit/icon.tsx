@@ -19,6 +19,8 @@ const PATHS = {
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   check: 'M5 13l4 4L19 7',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  wallet: 'M4 7h16v13H4zM4 7l12-3v3M16 13.5h.01',
 } as const;
 
 export type IconName = keyof typeof PATHS;
