@@ -8,6 +8,7 @@ import { normalizeAppearance } from '@/admin-kit/appearance';
 import { appearanceConfig } from '@/components/admin/appearance';
 import { PASSWORD_MIN } from '@/components/admin/account-settings';
 import { requireAdmin } from '@/lib/auth';
+import { backupSchema, planRestore, type Backup, type RestoreSummary } from '@/lib/backup';
 import { createPublicClient } from '@/lib/supabase/public';
 import { TAG } from '@/lib/data/public';
 import { describe, logError } from '@/lib/log';
@@ -552,6 +553,63 @@ export async function changeOwnPassword(formData: FormData): Promise<ActionResul
     if (error) passwordError(error);
     if (formData.get('sign_out_others') === 'on') await supabase.auth.signOut({ scope: 'others' });
   });
+}
+
+// Backup ------------------------------------------------------------------------
+
+export type BackupResult = { ok: true; summary: RestoreSummary; restored: boolean } | { ok: false; error: string };
+
+// Il browser invia il file compresso con gzip (campo "gzip" = "1") per stare sotto il limite del body.
+async function readBackup(formData: FormData): Promise<Backup> {
+  const file = formData.get('file');
+  if (!(file instanceof File) || file.size === 0) throw new UserError('Scegli il file di backup');
+  let parsed: unknown;
+  try {
+    const stream = formData.get('gzip') === '1' ? file.stream().pipeThrough(new DecompressionStream('gzip')) : file.stream();
+    parsed = JSON.parse(await new Response(stream).text());
+  } catch {
+    throw new UserError('Il file non è un backup del pannello (è forse l’Excel delle richieste?)');
+  }
+  const result = backupSchema.safeParse(parsed);
+  if (!result.success) throw new UserError('Il file non è un backup del pannello valido');
+  return result.data;
+}
+
+async function backupAction(formData: FormData, restore: boolean): Promise<BackupResult> {
+  let summary: RestoreSummary | undefined;
+  const result = await run(async () => {
+    const { supabase } = await requireAdmin();
+    const backup = await readBackup(formData);
+    const plan = await planRestore(supabase, backup);
+    summary = plan.summary;
+    if (!restore) return;
+
+    // In ordine di dipendenza: le domande e le richieste puntano alle creazioni.
+    for (const table of ['product_types', 'product_questions', 'events', 'requests'] as const) {
+      const rows = plan.rows[table];
+      for (let i = 0; i < rows.length; i += 500) {
+        const { error } = await supabase.from(table).insert(rows.slice(i, i + 500));
+        if (error?.code === 'PGRST204') throw new UserError('Il backup ha colonne che questo database non ha: esegui prima le migrazioni');
+        if (error) throw error;
+      }
+    }
+    if (formData.get('settings') === 'on' && backup.tables.settings) {
+      const settings = Object.fromEntries(Object.entries(backup.tables.settings).filter(([k]) => k !== 'id' && k !== 'updated_at'));
+      await updateSettings(settings);
+    }
+    updateTag(TAG.products);
+    updateTag(TAG.events);
+  });
+  if (result?.ok && summary) return { ok: true, summary, restored: restore };
+  return result && !result.ok ? result : { ok: false, error: 'Qualcosa è andato storto' };
+}
+
+export async function analyzeBackup(formData: FormData): Promise<BackupResult> {
+  return backupAction(formData, false);
+}
+
+export async function restoreBackup(formData: FormData): Promise<BackupResult> {
+  return backupAction(formData, true);
 }
 
 // Registro errori -------------------------------------------------------------

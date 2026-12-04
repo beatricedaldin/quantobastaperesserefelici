@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import {
+  analyzeBackup,
   changeOwnPassword,
+  restoreBackup,
   saveAppearance,
   saveContactSettings,
   saveRequestSettings,
@@ -10,6 +12,7 @@ import {
 import { AppearanceForm, LoadingState, normalizeAppearance, PageHeader } from '@/admin-kit';
 import { AccountSettings } from '@/components/admin/account-settings';
 import { appearanceConfig } from '@/components/admin/appearance';
+import { BackupPanel } from '@/components/admin/backup-panel';
 import { settingsSection, SettingsView } from '@/components/admin/settings-view';
 import { requireAdmin } from '@/lib/auth';
 import type { Settings } from '@/lib/types';
@@ -42,6 +45,7 @@ async function Sections({ searchParams }: Pick<PageProps<'/admin/impostazioni'>,
       settings={settings}
       appearance={<AppearanceForm config={appearanceConfig} value={normalizeAppearance(settings.admin_theme, appearanceConfig)} action={saveAppearance} />}
       account={<AccountSettings email={email} action={changeOwnPassword} />}
+      backup={<BackupPanel downloadHref="/admin/backup" analyze={analyzeBackup} restore={restoreBackup} />}
       actions={{ requests: saveRequestSettings, contacts: saveContactSettings, site: saveSiteSettings }}
     />
   );

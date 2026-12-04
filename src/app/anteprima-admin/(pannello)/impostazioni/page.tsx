@@ -1,8 +1,9 @@
 import { Suspense } from 'react';
 import { LoadingState, PageHeader } from '@/admin-kit';
 import { AccountSettings } from '@/components/admin/account-settings';
+import { BackupPanel } from '@/components/admin/backup-panel';
 import { settingsSection, SettingsView } from '@/components/admin/settings-view';
-import { fakeSave } from '../../actions';
+import { fakeAnalyze, fakeRestore, fakeSave } from '../../actions';
 import { BASE } from '../../data';
 import { previewOnly } from '../../guard';
 import { PreviewAppearance } from '../../theme-provider';
@@ -41,6 +42,7 @@ async function Sections({ searchParams }: Pick<PageProps<'/anteprima-admin/impos
       settings={SETTINGS}
       appearance={<PreviewAppearance />}
       account={<AccountSettings email="prova@example.com" action={fakeSave} />}
+      backup={<BackupPanel downloadHref="#" analyze={fakeAnalyze} restore={fakeRestore} />}
       actions={{ requests: fakeSave, contacts: fakeSave, site: fakeSave }}
     />
   );

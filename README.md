@@ -28,6 +28,10 @@ pannello con dati finti.
 (il file è una copia del momento: per aggiornarlo si scarica di nuovo, gli eventi già importati vengono aggiornati).
 **Conti** conta ogni ordine nel mese in cui è stato accettato, perché non esiste una data di pagamento.
 
+**Impostazioni → Sistema → Backup**: il backup completo (JSON) contiene richieste, creazioni, eventi e impostazioni, foto escluse.
+Il ripristino aggiunge solo ciò che manca e non sovrascrive niente; le creazioni già presenti con lo stesso `slug` vengono
+riusate. Il database di destinazione deve avere tutte le migrazioni. Il backup settimanale automatico è `backup.yml` (sotto).
+
 ## Configurazione Supabase
 
 1. **SQL Editor**: eseguire in ordine i file in `supabase/migrations/`.

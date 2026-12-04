@@ -22,6 +22,7 @@ export function SettingsView({
   settings: s,
   appearance,
   account,
+  backup,
   actions,
 }: {
   base: string;
@@ -29,6 +30,7 @@ export function SettingsView({
   settings: Settings;
   appearance: ReactNode;
   account: ReactNode;
+  backup: ReactNode;
   actions: { requests: Save; contacts: Save; site: Save };
 }) {
   return (
@@ -82,14 +84,17 @@ export function SettingsView({
         )}
         {section === 'account' && account}
         {section === 'sistema' && (
-          <Stack>
-            <h2 className="ak-h2">Registro errori</h2>
-            <p className="ak-muted">Pagine che non si caricano, salvataggi falliti e problemi nel browser dei visitatori.</p>
-            <div className="ak-row">
-              <LinkButton href={`${base}/log`} icon="alert">
-                Apri il registro errori
-              </LinkButton>
-            </div>
+          <Stack gap="lg">
+            {backup}
+            <Stack>
+              <h2 className="ak-h2">Registro errori</h2>
+              <p className="ak-muted">Pagine che non si caricano, salvataggi falliti e problemi nel browser dei visitatori.</p>
+              <div className="ak-row">
+                <LinkButton href={`${base}/log`} icon="alert">
+                  Apri il registro errori
+                </LinkButton>
+              </div>
+            </Stack>
           </Stack>
         )}
       </Card>
