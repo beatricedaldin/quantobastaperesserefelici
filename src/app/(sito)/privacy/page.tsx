@@ -101,7 +101,7 @@ export default async function PrivacyPage() {
         pagamento è arrivato e da chi, come per qualsiasi bonifico o pagamento ricevuto.
       </p>
 
-      <h2>Cookie e dati tecnici</h2>
+      <h2 id="cookie">Cookie e dati tecnici</h2>
       <p>
         Il sito non usa cookie di profilazione né strumenti di statistica sui visitatori, e i caratteri tipografici sono
         caricati dal sito stesso, senza servizi esterni. L&apos;unico cookie è quello tecnico di accesso all&apos;area

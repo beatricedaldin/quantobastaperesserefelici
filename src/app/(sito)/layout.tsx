@@ -86,6 +86,11 @@ async function Footer() {
               Privacy
             </Link>
           </li>
+          <li>
+            <Link className="link inline-flex min-h-11 items-center" href="/privacy#cookie">
+              Cookie
+            </Link>
+          </li>
         </ul>
       </div>
     </footer>

@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/auth';
+import { fetchAll } from '@/lib/backup';
 import { romeToday } from '@/lib/format';
 import {
   CONTACT_LABEL,
@@ -43,12 +44,12 @@ const COLUMNS: [string, (r: RequestRow) => unknown][] = [
 
 export async function GET() {
   const { supabase } = await requireAdmin();
-  const { data, error } = await supabase.from('requests').select('*').order('created_at', { ascending: false });
-  if (error) throw error;
+  // fetchAll legge a pagine: una select singola si fermerebbe alle prime 1000 righe.
+  const data = ((await fetchAll(supabase, 'requests')) as RequestRow[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   const lines = [
     COLUMNS.map(([h]) => cell(h)).join(';'),
-    ...((data ?? []) as RequestRow[]).map((r) => COLUMNS.map(([, get]) => cell(get(r))).join(';')),
+    ...data.map((r) => COLUMNS.map(([, get]) => cell(get(r))).join(';')),
   ];
   // BOM + ';' + CRLF: è il formato che Excel in italiano apre correttamente con un doppio clic.
   const body = '﻿' + lines.join('\r\n') + '\r\n';
