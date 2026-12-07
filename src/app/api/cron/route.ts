@@ -6,7 +6,7 @@ const DAY = 86_400_000;
 const ANONYMIZE_AFTER_MONTHS = 12;
 const OPEN_STATUSES = '(accettata,in_lavorazione,pronta)';
 
-// Chiamato ogni giorno dal cron di Vercel (vercel.json). Quattro compiti:
+// Chiamato ogni notte dalla funzione programmata di Netlify (netlify/functions/cron.ts). Quattro compiti:
 // 1. cancella le foto delle richieste consegnate/annullate da più di photo_retention_days giorni;
 // 2. tiene attivo il progetto Supabase gratuito, che si sospende dopo ~7 giorni senza traffico;
 // 3. cancella dal registro gli errori risolti da più di 30 giorni e tutti quelli più vecchi di 90;

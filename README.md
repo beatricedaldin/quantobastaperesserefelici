@@ -54,10 +54,13 @@ npm run dev
 La build legge le creazioni dal database (`generateStaticParams`), quindi serve un Supabase raggiungibile con lo
 schema già applicato.
 
-## Deploy (Vercel)
+## Deploy (Netlify)
 
+- Piano gratuito: consente l'uso commerciale (quello gratuito di Vercel no). Next.js viene configurato in automatico;
+  `netlify.toml` fissa solo comando di build e versione di Node.
 - Variabili d'ambiente: le stesse di `.env.local`, con `NEXT_PUBLIC_SITE_URL` impostato al dominio vero.
-- `CRON_SECRET`: Vercel lo usa da solo per chiamare `/api/cron` ogni notte (vedi `vercel.json`).
+- `CRON_SECRET`: lo usa `netlify/functions/cron.ts`, che ogni notte alle 3 (UTC) chiama `/api/cron`. Gira solo sul deploy
+  di produzione pubblicato; da Netlify > Functions > cron si può avviare a mano con "Run now".
 - Notifiche email (facoltative): `RESEND_API_KEY`, `NOTIFY_EMAIL_TO`, `NOTIFY_EMAIL_FROM`.
 
 ## GitHub Actions

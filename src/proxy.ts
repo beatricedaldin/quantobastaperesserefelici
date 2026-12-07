@@ -61,6 +61,6 @@ async function adminSession(request: NextRequest) {
 }
 
 export const config = {
-  // /api escluso: il cron di Vercel non manda la password del sito e ha già il suo CRON_SECRET.
+  // /api escluso: il cron non manda la password del sito e ha già il suo CRON_SECRET.
   matcher: ['/((?!api|_next/static|_next/image|favicon.ico|robots.txt).*)'],
 };

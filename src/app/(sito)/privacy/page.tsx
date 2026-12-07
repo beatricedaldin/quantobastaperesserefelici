@@ -95,7 +95,7 @@ export default async function PrivacyPage() {
       <h2>Con chi li condivido</h2>
       <p>
         Non vendo né cedo i tuoi dati. Per far funzionare il sito mi appoggio a fornitori tecnici che li trattano per
-        mio conto come responsabili del trattamento: Vercel (hosting del sito), Supabase (database) e, per avvisarmi
+        mio conto come responsabili del trattamento: Netlify (hosting del sito), Supabase (database) e, per avvisarmi
         delle nuove richieste via email, Resend. Questi fornitori possono conservare i dati anche fuori dall&apos;Unione
         europea, in particolare negli Stati Uniti. Il trasferimento avviene con le garanzie previste dal GDPR: decisione
         di adeguatezza (EU-U.S. Data Privacy Framework) o clausole contrattuali standard della Commissione europea.

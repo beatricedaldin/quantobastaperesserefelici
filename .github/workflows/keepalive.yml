@@ -1,6 +1,6 @@
 # Ping di riserva per il piano gratuito di Supabase, che sospende i progetti dopo ~7 giorni senza traffico.
-# Il ping principale è il cron giornaliero di Vercel (/api/cron); questo funziona anche se il sito
-# non è su Vercel o il deploy è fermo. Secret richiesti: SUPABASE_URL, SUPABASE_ANON_KEY.
+# Il ping principale è il cron giornaliero (/api/cron, chiamato da netlify/functions/cron.ts); questo
+# funziona anche se il deploy è fermo. Secret richiesti: SUPABASE_URL, SUPABASE_ANON_KEY.
 name: Keepalive Supabase
 
 on:

@@ -1,0 +1,6 @@
+# Netlify configura da solo l'adattatore Next.js (OpenNext): niente cartella di pubblicazione né plugin da indicare.
+[build]
+  command = "npm run build"
+
+[build.environment]
+  NODE_VERSION = "22"

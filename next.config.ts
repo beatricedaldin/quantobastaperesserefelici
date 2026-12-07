@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       // Fino a 5 foto già compresse nel browser (~0,5 MB l'una) più i campi del modulo.
-      // Su Vercel il limite fisso del body è comunque 4,5 MB.
+      // Netlify accetta al massimo 6 MB per richiesta.
       bodySizeLimit: "4mb",
     },
   },
