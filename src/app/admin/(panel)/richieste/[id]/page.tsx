@@ -45,6 +45,8 @@ import {
   DELIVERY_METHODS,
   OCCASIONS,
   PAYMENT_LABEL,
+  PAYMENT_METHOD_LABEL,
+  PAYMENT_METHODS,
   PAYMENT_STATUSES,
   REQUEST_SOURCES,
   REQUEST_STATUSES,
@@ -210,15 +212,27 @@ async function RequestDetail({ params }: Pick<PageProps<'/admin/richieste/[id]'>
                   <Input name="deposit" inputMode="decimal" defaultValue={r.deposit || ''} />
                 </Field>
               </FieldRow>
-              <Field label="Pagamento">
-                <Select name="payment_status" defaultValue={r.payment_status}>
-                  {PAYMENT_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {PAYMENT_LABEL[s]}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
+              <FieldRow>
+                <Field label="Pagamento">
+                  <Select name="payment_status" defaultValue={r.payment_status}>
+                    {PAYMENT_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {PAYMENT_LABEL[s]}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Pagherà con">
+                  <Select name="payment_method" defaultValue={r.payment_method ?? ''}>
+                    <option value="">Non ancora scelto</option>
+                    {PAYMENT_METHODS.map((m) => (
+                      <option key={m} value={m}>
+                        {PAYMENT_METHOD_LABEL[m]}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </FieldRow>
               <FieldRow>
                 <Field label="Pezzi">
                   <Input name="quantity" type="number" min={1} defaultValue={r.quantity} />

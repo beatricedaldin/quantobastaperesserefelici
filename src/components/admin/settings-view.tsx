@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
-import { ActionForm, Card, Field, FieldGroup, Input, LinkButton, Stack, Switch, Tabs, Textarea, type ActionResult } from '@/admin-kit';
+import { ActionForm, Card, Field, FieldGroup, Input, LinkButton, Notice, Stack, Switch, Tabs, Textarea, type ActionResult } from '@/admin-kit';
 import type { Settings } from '@/lib/types';
 
 const SECTIONS = [
   ['aspetto', 'Aspetto'],
   ['richieste', 'Richieste'],
   ['contatti', 'Contatti'],
+  ['pagamenti', 'Pagamenti'],
   ['sito', 'Sito'],
+  ['legale', 'Dati legali'],
   ['account', 'Account'],
   ['sistema', 'Sistema'],
 ] as const;
@@ -23,6 +25,7 @@ export function SettingsView({
   appearance,
   account,
   backup,
+  payments,
   actions,
 }: {
   base: string;
@@ -31,7 +34,8 @@ export function SettingsView({
   appearance: ReactNode;
   account: ReactNode;
   backup: ReactNode;
-  actions: { requests: Save; contacts: Save; site: Save };
+  payments: ReactNode;
+  actions: { requests: Save; contacts: Save; site: Save; owner: Save };
 }) {
   return (
     <Stack>
@@ -82,6 +86,27 @@ export function SettingsView({
             </FieldGroup>
           </ActionForm>
         )}
+        {section === 'legale' && (
+          <ActionForm action={actions.owner}>
+            <FieldGroup title="Chi gestisce il sito">
+              <p className="ak-muted">
+                Questi dati compaiono nella pagina privacy: la legge chiede che chi raccoglie i dati dei clienti sia
+                identificabile.
+              </p>
+              {!s.owner_name && <Notice tone="warning">La pagina privacy non indica ancora il tuo nome: compilalo.</Notice>}
+              <Field label="Nome e cognome (o nome dell'attività)">
+                <Input name="owner_name" defaultValue={s.owner_name ?? ''} autoComplete="name" />
+              </Field>
+              <Field label="Codice fiscale o partita IVA">
+                <Input name="owner_tax_id" defaultValue={s.owner_tax_id ?? ''} autoComplete="off" spellCheck={false} />
+              </Field>
+              <Field label="Comune">
+                <Input name="owner_city" defaultValue={s.owner_city ?? ''} autoComplete="address-level2" />
+              </Field>
+            </FieldGroup>
+          </ActionForm>
+        )}
+        {section === 'pagamenti' && payments}
         {section === 'account' && account}
         {section === 'sistema' && (
           <Stack gap="lg">

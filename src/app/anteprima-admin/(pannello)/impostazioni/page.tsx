@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { LoadingState, PageHeader } from '@/admin-kit';
 import { AccountSettings } from '@/components/admin/account-settings';
 import { BackupPanel } from '@/components/admin/backup-panel';
+import { PaymentSettingsForm } from '@/components/admin/payment-settings';
 import { settingsSection, SettingsView } from '@/components/admin/settings-view';
 import { fakeAnalyze, fakeRestore, fakeSave } from '../../actions';
 import { BASE } from '../../data';
@@ -42,8 +43,14 @@ async function Sections({ searchParams }: Pick<PageProps<'/anteprima-admin/impos
       settings={SETTINGS}
       appearance={<PreviewAppearance />}
       account={<AccountSettings email="prova@example.com" action={fakeSave} />}
+      payments={
+        <PaymentSettingsForm
+          value={{ cash_enabled: true, bank_enabled: true, iban: 'IT60X0542811101000000123456', iban_holder: 'Maria Rossi', paypal_enabled: false, paypal_me: 'mariarossi' }}
+          action={fakeSave}
+        />
+      }
       backup={<BackupPanel downloadHref="#" analyze={fakeAnalyze} restore={fakeRestore} />}
-      actions={{ requests: fakeSave, contacts: fakeSave, site: fakeSave }}
+      actions={{ requests: fakeSave, contacts: fakeSave, site: fakeSave, owner: fakeSave }}
     />
   );
 }

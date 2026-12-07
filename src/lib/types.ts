@@ -12,6 +12,9 @@ export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 export const PAYMENT_STATUSES = ['da_pagare', 'acconto', 'pagato'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+export const PAYMENT_METHODS = ['contanti', 'bonifico', 'paypal'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
 export const REQUEST_SOURCES = ['sito', 'instagram', 'whatsapp', 'mercatino', 'passaparola', 'altro'] as const;
 export type RequestSource = (typeof REQUEST_SOURCES)[number];
 
@@ -48,6 +51,12 @@ export const PAYMENT_LABEL: Record<PaymentStatus, string> = {
   da_pagare: 'Da pagare',
   acconto: 'Acconto versato',
   pagato: 'Pagato',
+};
+
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  contanti: 'In contanti alla consegna',
+  bonifico: 'Bonifico',
+  paypal: 'PayPal',
 };
 
 export const SOURCE_LABEL: Record<RequestSource, string> = {
@@ -105,6 +114,10 @@ export type Settings = {
   about_title: string;
   about_text: string;
   photo_retention_days: number;
+  // Assenti finché non è applicata la migrazione 20261207000001_titolare.
+  owner_name?: string | null;
+  owner_tax_id?: string | null;
+  owner_city?: string | null;
   /** Aspetto del pannello; va letto con normalizeAppearance(). */
   admin_theme?: unknown;
 };
@@ -177,6 +190,7 @@ export type RequestRow = {
   price: number | null;
   deposit: number;
   payment_status: PaymentStatus;
+  payment_method: PaymentMethod | null;
   delivery: DeliveryMethod;
   shipping_address: string | null;
   privacy_consent: boolean;

@@ -2,10 +2,12 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { getSettings } from '@/lib/data/public';
 import { formatDate, formatEuro, whatsAppLink } from '@/lib/format';
+import { amountDue, availableMethods, formatIban, loadPaymentSettings, paypalLink, type PaymentSettings } from '@/lib/payments';
 import { RECAP_TOKEN_RE, recapState } from '@/lib/recap';
 import { createServiceClient } from '@/lib/supabase/service';
 import { CONTACT_LABEL, DELIVERY_LABEL, type RequestRow } from '@/lib/types';
 import { ConfirmButton } from './confirm-button';
+import { CopyText } from './copy-text';
 
 export const metadata: Metadata = { title: 'Riepilogo della richiesta', robots: { index: false, follow: false } };
 export const instant = false;
@@ -31,14 +33,19 @@ async function Recap({ params }: Pick<PageProps<'/riepilogo/[token]'>, 'params'>
   if (!r || state === 'scaduto' || state === 'nessuno') {
     return <Closed title="Questo link non è più valido" settings={settings} />;
   }
+  const payments = await loadPaymentSettings(createServiceClient());
+
   if (state === 'confermato') {
     return (
-      <Closed
-        title="Riepilogo confermato, grazie"
-        text={`Hai confermato il ${formatDate(r.customer_confirmed_at)}. Se vuoi cambiare qualcosa, scrivimi indicando il codice ${r.code}.`}
-        settings={settings}
-        code={r.code}
-      />
+      <>
+        <Closed
+          title="Riepilogo confermato, grazie"
+          text={`Hai confermato il ${formatDate(r.customer_confirmed_at)}. Se vuoi cambiare qualcosa, scrivimi indicando il codice ${r.code}.`}
+          settings={settings}
+          code={r.code}
+        />
+        <PaymentInfo r={r} payments={payments} />
+      </>
     );
   }
 
@@ -50,7 +57,8 @@ async function Recap({ params }: Pick<PageProps<'/riepilogo/[token]'>, 'params'>
     ...(r.due_date ? [['Serve entro', formatDate(r.due_date)] as [string, string]] : []),
     ...(r.customer_notes ? [['Le tue note', r.customer_notes] as [string, string]] : []),
     ...(r.price != null ? [['Prezzo concordato', formatEuro(r.price)] as [string, string]] : []),
-    ...(r.deposit > 0 ? [['Acconto', formatEuro(r.deposit)] as [string, string]] : []),
+    ...(r.payment_status === 'acconto' && r.deposit > 0 ? [['Già versati', formatEuro(r.deposit)] as [string, string]] : []),
+    ...(r.payment_status === 'pagato' ? [['Pagamento', 'Già ricevuto, grazie'] as [string, string]] : []),
     ...(r.delivery !== 'da_definire' ? [['Consegna', DELIVERY_LABEL[r.delivery]] as [string, string]] : []),
     ...(r.shipping_address ? [['Indirizzo di spedizione', r.shipping_address] as [string, string]] : []),
   ];
@@ -63,6 +71,7 @@ async function Recap({ params }: Pick<PageProps<'/riepilogo/[token]'>, 'params'>
     ...(r.city ? [['Città', r.city] as [string, string]] : []),
   ];
   const change = changeLink(settings, r.code);
+  const methods = r.payment_status === 'pagato' ? [] : availableMethods(payments, r.delivery);
 
   return (
     <>
@@ -82,7 +91,7 @@ async function Recap({ params }: Pick<PageProps<'/riepilogo/[token]'>, 'params'>
       </p>
 
       <div className="mt-10 grid gap-4 rounded-2xl bg-giallo-chiaro p-6 sm:p-8">
-        <ConfirmButton token={token} />
+        <ConfirmButton token={token} methods={methods} />
         {change ? (
           <a href={change.href} target="_blank" rel="noreferrer" className="btn-bianco w-full sm:w-fit">
             Voglio cambiare qualcosa ({change.label})
@@ -91,7 +100,8 @@ async function Recap({ params }: Pick<PageProps<'/riepilogo/[token]'>, 'params'>
           <p className="text-sm">Per cambiare qualcosa rispondi al messaggio con cui ti ho mandato questo link.</p>
         )}
         <p className="text-sm text-inchiostro/70">
-          Il link vale fino al {formatDate(r.recap_expires_at)} e smette di funzionare quando confermi.
+          Puoi confermare entro il {formatDate(r.recap_expires_at)}.
+          {methods.length > 0 && ' Dopo la conferma, da questo link trovi i dati per pagare.'}
         </p>
       </div>
     </>
@@ -114,6 +124,56 @@ function changeLink(s: Settings, code: string) {
   if (wa) return { href: wa, label: 'WhatsApp' };
   if (s.instagram_handle) return { href: `https://instagram.com/${s.instagram_handle}`, label: 'Instagram' };
   return null;
+}
+
+function PaymentInfo({ r, payments }: { r: RequestRow; payments: PaymentSettings }) {
+  const due = amountDue(r);
+  if (!r.payment_method || due === 0) return null;
+  const amount = due == null ? 'l’importo che ti confermo' : formatEuro(due);
+
+  return (
+    <section className="card mt-8 grid gap-3">
+      <h2 className="font-display text-2xl font-medium">Come pagare</h2>
+      {r.payment_method === 'contanti' && (
+        <p className="text-lg">Paghi {amount} in contanti quando ti consegno la creazione.</p>
+      )}
+      {r.payment_method === 'bonifico' && payments.iban && (
+        <>
+          <p className="text-lg">Bonifico di {amount}, con questi dati:</p>
+          <dl className="grid gap-3">
+            {payments.iban_holder && (
+              <div>
+                <dt className="text-sm font-semibold text-inchiostro/70">Intestatario</dt>
+                <dd className="text-lg">{payments.iban_holder}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-sm font-semibold text-inchiostro/70">IBAN</dt>
+              <dd className="flex flex-wrap items-center gap-3 text-lg">
+                <span className="font-mono break-all">{formatIban(payments.iban)}</span>
+                <CopyText text={payments.iban.replace(/\s+/g, '')} label="Copia IBAN" />
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm font-semibold text-inchiostro/70">Causale</dt>
+              <dd className="text-lg">Richiesta {r.code}</dd>
+            </div>
+          </dl>
+        </>
+      )}
+      {r.payment_method === 'paypal' && payments.paypal_me && (
+        <>
+          <p className="text-lg">Paghi {amount} con PayPal, scegliendo “beni e servizi”. Nella nota scrivi “Richiesta {r.code}”.</p>
+          <a href={paypalLink(payments.paypal_me, due)} target="_blank" rel="noreferrer" className="btn-rosa w-full sm:w-fit">
+            Paga con PayPal
+          </a>
+        </>
+      )}
+      <p className="text-sm text-inchiostro/70">
+        Questi dati restano su questa pagina: puoi tornarci con lo stesso link quando devi pagare.
+      </p>
+    </section>
+  );
 }
 
 function Block({ title, rows }: { title: string; rows: [string, string][] }) {

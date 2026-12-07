@@ -8,6 +8,7 @@ import { normalizeAppearance } from '@/admin-kit/appearance';
 import { appearanceConfig } from '@/components/admin/appearance';
 import { PASSWORD_MIN } from '@/components/admin/account-settings';
 import { requireAdmin } from '@/lib/auth';
+import { isValidIban, normalizeIban } from '@/lib/payments';
 import { backupSchema, planRestore, type Backup, type RestoreSummary } from '@/lib/backup';
 import { createPublicClient } from '@/lib/supabase/public';
 import { TAG } from '@/lib/data/public';
@@ -20,6 +21,8 @@ import {
   DELIVERY_LABEL,
   DELIVERY_METHODS,
   PAYMENT_LABEL,
+  PAYMENT_METHOD_LABEL,
+  PAYMENT_METHODS,
   STATUS_LABEL,
   type Answer,
   type HistoryEntry,
@@ -70,6 +73,8 @@ function parse<T extends z.ZodType>(schema: T, formData: FormData): z.infer<T> {
   const result = schema.safeParse(Object.fromEntries(formData));
   if (!result.success) {
     const first = result.error.issues[0];
+    // I messaggi dei controlli scritti a mano (superRefine) sono già frasi complete per l'utente.
+    if (first?.code === 'custom') throw new UserError(first.message.charAt(0).toUpperCase() + first.message.slice(1));
     throw new UserError(`Campo non valido: ${String(first?.path[0] ?? '')} (${first?.message})`);
   }
   return result.data;
@@ -80,6 +85,7 @@ function parse<T extends z.ZodType>(schema: T, formData: FormData): z.infer<T> {
 const requestEditSchema = z.object({
   status: z.enum(REQUEST_STATUSES),
   payment_status: z.enum(PAYMENT_STATUSES),
+  payment_method: z.preprocess((v) => (v ? v : null), z.enum(PAYMENT_METHODS).nullable()),
   price: nullableMoney,
   deposit: nullableMoney.transform((v) => v ?? 0),
   delivery: z.enum(DELIVERY_METHODS),
@@ -103,6 +109,7 @@ const MANAGEMENT_LABELS = {
   price: 'Prezzo',
   deposit: 'Acconto',
   payment_status: 'Pagamento',
+  payment_method: 'Pagherà con',
   quantity: 'Pezzi',
   due_date: 'Serve entro',
   delivery: 'Consegna',
@@ -112,6 +119,7 @@ const MANAGEMENT_LABELS = {
 const MANAGEMENT_FORMAT = {
   status: label(STATUS_LABEL),
   payment_status: label(PAYMENT_LABEL),
+  payment_method: label(PAYMENT_METHOD_LABEL),
   delivery: label(DELIVERY_LABEL),
   price: euroOrDash,
   deposit: euroOrDash,
@@ -147,8 +155,11 @@ async function saveWithHistory(
 export async function updateRequest(id: string, formData: FormData): Promise<ActionResult> {
   return run(async () => {
     const { supabase } = await requireAdmin();
-    const data = parse(requestEditSchema, formData);
+    const parsed = parse(requestEditSchema, formData);
     const before = await loadForEdit(supabase, id);
+    // Prima della migrazione dei pagamenti la colonna non esiste: salvarla farebbe fallire tutto il modulo.
+    const { payment_method, ...rest } = parsed;
+    const data = 'payment_method' in before ? { ...rest, payment_method } : rest;
     const lines = describeChanges(before, data, MANAGEMENT_LABELS, MANAGEMENT_FORMAT);
     const touchesRecap = RECAP_VISIBLE.some((k) => String(before[k as keyof RequestRow] ?? '') !== String(data[k as keyof typeof data] ?? ''));
     if (lines.length) await saveWithHistory(supabase, before, data, lines, touchesRecap);
@@ -498,6 +509,17 @@ async function updateSettings(row: Record<string, unknown>) {
 const requestSettingsSchema = settingsSchema.pick({ accepting_requests: true, closed_message: true, photo_retention_days: true });
 const contactSettingsSchema = settingsSchema.pick({ whatsapp_number: true, instagram_handle: true, contact_email: true });
 const siteSettingsSchema = settingsSchema.pick({ about_title: true, about_text: true });
+const ownerSettingsSchema = z.object({
+  owner_name: nullableText(120),
+  owner_tax_id: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() ? v.replace(/\s+/g, '').toUpperCase() : null),
+    z
+      .string()
+      .refine((v) => /^([A-Z0-9]{16}|\d{11})$/.test(v), 'Il codice fiscale deve avere 16 caratteri, la partita IVA 11 cifre')
+      .nullable(),
+  ),
+  owner_city: nullableText(80),
+});
 
 export async function saveRequestSettings(formData: FormData): Promise<ActionResult> {
   return run(async () => updateSettings(parse(requestSettingsSchema, formData)));
@@ -511,10 +533,51 @@ export async function saveSiteSettings(formData: FormData): Promise<ActionResult
   return run(async () => updateSettings(parse(siteSettingsSchema, formData)));
 }
 
+export async function saveOwnerSettings(formData: FormData): Promise<ActionResult> {
+  return run(async () => updateSettings(parse(ownerSettingsSchema, formData)));
+}
+
 export async function saveAppearance(formData: FormData): Promise<ActionResult> {
   return run(async () => {
     const admin_theme = normalizeAppearance(Object.fromEntries(formData), appearanceConfig);
     await updateSettings({ admin_theme });
+  });
+}
+
+// Pagamenti ----------------------------------------------------------------------
+
+const paymentSettingsSchema = z
+  .object({
+    cash_enabled: checkbox,
+    bank_enabled: checkbox,
+    iban: z.preprocess((v) => (typeof v === 'string' && v.trim() ? normalizeIban(v) : null), z.string().nullable()),
+    iban_holder: nullableText(70),
+    paypal_enabled: checkbox,
+    // Accetta anche il link incollato per intero (https://paypal.me/nome).
+    paypal_me: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() ? v.trim().replace(/^(https?:\/\/)?(www\.)?paypal\.me\//i, '').replace(/\/.*$/, '') : null),
+      z.string().regex(/^[A-Za-z0-9]{1,20}$/, 'nome utente PayPal.me non valido').nullable(),
+    ),
+  })
+  .superRefine((v, ctx) => {
+    if (v.iban && !isValidIban(v.iban)) ctx.addIssue({ code: 'custom', path: ['iban'], message: 'IBAN non valido, ricontrollalo' });
+    if (v.bank_enabled && (!v.iban || !v.iban_holder)) {
+      ctx.addIssue({ code: 'custom', path: ['iban'], message: 'per il bonifico servono IBAN e intestatario' });
+    }
+    if (v.paypal_enabled && !v.paypal_me) ctx.addIssue({ code: 'custom', path: ['paypal_me'], message: 'per PayPal serve il nome utente' });
+  });
+
+export async function savePaymentSettings(formData: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const { supabase } = await requireAdmin();
+    const data = parse(paymentSettingsSchema, formData);
+    const { error } = await supabase
+      .from('payment_settings')
+      .update({ ...data, updated_at: new Date().toISOString() })
+      .eq('id', true);
+    // PGRST205: tabella assente, cioè migrazione non ancora applicata.
+    if (error?.code === 'PGRST205') throw new UserError('Manca un aggiornamento del database: esegui le migrazioni');
+    if (error) throw error;
   });
 }
 

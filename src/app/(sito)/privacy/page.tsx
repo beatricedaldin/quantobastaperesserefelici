@@ -4,14 +4,7 @@ import { PHOTO_UPLOAD } from '@/lib/features';
 
 export const metadata: Metadata = { title: 'Informativa privacy' };
 
-// Dati del titolare obbligatori per l'art. 13 GDPR: le voci vuote non vengono mostrate.
-const TITOLARE = {
-  nome: '',
-  codiceFiscaleOPiva: '',
-  comune: '',
-};
-
-const ULTIMO_AGGIORNAMENTO = '3 dicembre 2026';
+const ULTIMO_AGGIORNAMENTO = '7 dicembre 2026';
 
 export default async function PrivacyPage() {
   const s = await getSettings();
@@ -20,11 +13,8 @@ export default async function PrivacyPage() {
     s.whatsapp_number && 'WhatsApp',
     s.instagram_handle && `Instagram @${s.instagram_handle}`,
   ].filter(Boolean);
-  const titolare = [
-    TITOLARE.nome,
-    TITOLARE.codiceFiscaleOPiva && `C.F./P.IVA ${TITOLARE.codiceFiscaleOPiva}`,
-    TITOLARE.comune,
-  ].filter(Boolean);
+  // Dati del titolare obbligatori per l'art. 13 GDPR (Impostazioni → Dati legali): le voci vuote non vengono mostrate.
+  const titolare = [s.owner_name, s.owner_tax_id && `C.F./P.IVA ${s.owner_tax_id}`, s.owner_city].filter(Boolean);
 
   return (
     <article className="mx-auto max-w-2xl px-5 py-14 sm:py-20 [&_h2]:mt-10 [&_h2]:border-t [&_h2]:border-inchiostro/20 [&_h2]:pt-6 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-medium [&_li]:mt-1.5 [&_p]:mt-3 [&_p]:leading-relaxed [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
@@ -43,7 +33,8 @@ export default async function PrivacyPage() {
       <ul>
         <li>il tuo nome e i recapiti che scegli di lasciare (telefono, email o profilo Instagram);</li>
         <li>la città, l&apos;occasione, la data entro cui ti serve la creazione e le risposte alle domande del modulo;</li>
-        <li>le note che decidi di scrivermi.</li>
+        <li>le note che decidi di scrivermi;</li>
+        <li>quando confermi il riepilogo, il metodo con cui scegli di pagare.</li>
       </ul>
       <p>
         Li uso solo per valutare la richiesta, ricontattarti, concordare prezzo e tempi e realizzare la creazione. La base
@@ -103,6 +94,11 @@ export default async function PrivacyPage() {
       <p>
         Se mi scrivi su WhatsApp o Instagram, quei servizi sono gestiti da Meta, che tratta i dati secondo la propria
         informativa.
+      </p>
+      <p>
+        Il sito non incassa pagamenti e non vede mai i dati della tua carta o del tuo conto. Se paghi con bonifico o
+        PayPal, i dati del pagamento li trattano la tua banca o PayPal secondo le loro informative; io vedo solo che il
+        pagamento è arrivato e da chi, come per qualsiasi bonifico o pagamento ricevuto.
       </p>
 
       <h2>Cookie e dati tecnici</h2>

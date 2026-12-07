@@ -28,6 +28,10 @@ pannello con dati finti.
 (il file è una copia del momento: per aggiornarlo si scarica di nuovo, gli eventi già importati vengono aggiornati).
 **Conti** conta ogni ordine nel mese in cui è stato accettato, perché non esiste una data di pagamento.
 
+**Impostazioni → Pagamenti**: contanti (solo se la creazione non viene spedita), bonifico e PayPal.me si accendono e
+spengono singolarmente; il cliente sceglie il metodo quando conferma il riepilogo e da quel link ritrova i dati per pagare.
+L'IBAN sta nella tabella `payment_settings`, leggibile solo dagli admin (non in `settings`, che è pubblica).
+
 **Impostazioni → Sistema → Backup**: il backup completo (JSON) contiene richieste, creazioni, eventi e impostazioni, foto escluse.
 Il ripristino aggiunge solo ciò che manca e non sovrascrive niente; le creazioni già presenti con lo stesso `slug` vengono
 riusate. Il database di destinazione deve avere tutte le migrazioni. Il backup settimanale automatico è `backup.yml` (sotto).
