@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { getSettings } from '@/lib/data/public';
 import { formatDate, formatEuro, whatsAppLink } from '@/lib/format';
@@ -91,6 +92,14 @@ async function Recap({ params }: Pick<PageProps<'/riepilogo/[token]'>, 'params'>
       </p>
 
       <div className="mt-10 grid gap-4 rounded-2xl bg-giallo-chiaro p-6 sm:p-8">
+        <p className="text-sm">
+          Confermando accetti le{' '}
+          <Link className="link" href="/condizioni" target="_blank">
+            condizioni di vendita
+          </Link>
+          . La creazione è fatta su misura per te: dopo la conferma non c&apos;è il diritto di recesso di 14 giorni
+          (art. 59 del Codice del Consumo).
+        </p>
         <ConfirmButton token={token} methods={methods} />
         {change ? (
           <a href={change.href} target="_blank" rel="noreferrer" className="btn-bianco w-full sm:w-fit">

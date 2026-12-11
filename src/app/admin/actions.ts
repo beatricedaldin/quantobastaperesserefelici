@@ -519,6 +519,9 @@ const ownerSettingsSchema = z.object({
       .nullable(),
   ),
   owner_city: nullableText(80),
+  owner_legal_address: nullableText(200),
+  operating_same: checkbox,
+  owner_operating_address: nullableText(200),
 });
 
 export async function saveRequestSettings(formData: FormData): Promise<ActionResult> {
@@ -534,7 +537,10 @@ export async function saveSiteSettings(formData: FormData): Promise<ActionResult
 }
 
 export async function saveOwnerSettings(formData: FormData): Promise<ActionResult> {
-  return run(async () => updateSettings(parse(ownerSettingsSchema, formData)));
+  return run(async () => {
+    const { operating_same, ...row } = parse(ownerSettingsSchema, formData);
+    await updateSettings({ ...row, owner_operating_address: operating_same ? null : row.owner_operating_address });
+  });
 }
 
 export async function saveAppearance(formData: FormData): Promise<ActionResult> {

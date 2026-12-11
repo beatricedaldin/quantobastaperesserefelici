@@ -9,7 +9,7 @@ Next.js 16 (App Router, Cache Components) + Supabase (Postgres, Auth, Storage).
 
 | Percorso | Cosa |
 | --- | --- |
-| `src/app/(sito)` | Sito pubblico: home, `/eventi`, `/richiesta`, `/richiesta/[slug]`, `/privacy` |
+| `src/app/(sito)` | Sito pubblico: home, `/eventi`, `/richiesta`, `/richiesta/[slug]`, `/privacy`, `/condizioni` |
 | `src/app/admin` | Pannello (login con Supabase Auth, solo utenti nella tabella `admins`) |
 | `src/app/api/cron` | Job giornaliero: cancella foto scadute, pulisce il registro errori, tiene sveglio Supabase |
 | `src/instrumentation.ts` | Manda gli errori lato server nel registro (`error_logs`) |
@@ -63,6 +63,9 @@ schema già applicato.
 - Variabili d'ambiente: le stesse di `.env.local`, con `NEXT_PUBLIC_SITE_URL` impostato al dominio vero.
 - `CRON_SECRET`: Vercel lo usa da solo per chiamare `/api/cron` ogni notte (vedi `vercel.json`).
 - Notifiche email (facoltative): `RESEND_API_KEY`, `NOTIFY_EMAIL_TO`, `NOTIFY_EMAIL_FROM`.
+- Statistiche: attivare **Analytics** nel progetto Vercel. Il componente (`src/components/analytics.tsx`) esclude
+  pannello e `/riepilogo`, il cui URL contiene il token segreto.
+- `NEXT_PUBLIC_SITE_URL` serve anche a sitemap, `robots.txt` e anteprime Open Graph: va impostato prima della build.
 
 ## GitHub Actions
 
@@ -74,5 +77,8 @@ schema già applicato.
 ## Privacy
 
 Le foto dei clienti stanno nel bucket privato `request-photos`, visibili solo agli admin tramite URL firmati di un'ora,
-e vengono cancellate `photo_retention_days` giorni dopo la consegna (Impostazioni). Il testo in `/privacy` è una base:
-va completato con i dati della titolare.
+e vengono cancellate `photo_retention_days` giorni dopo la consegna (Impostazioni).
+
+`/privacy` e `/condizioni` (condizioni di vendita) leggono nome, codice fiscale o P.IVA e sedi da **Impostazioni → Dati
+legali**; gli stessi dati compaiono nel footer, dove la P.IVA è obbligatoria (art. 35 DPR 633/72). Il riepilogo che il
+cliente conferma rimanda alle condizioni e avvisa che, essendo su misura, le creazioni sono escluse dal recesso.

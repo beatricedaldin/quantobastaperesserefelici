@@ -118,6 +118,10 @@ export type Settings = {
   owner_name?: string | null;
   owner_tax_id?: string | null;
   owner_city?: string | null;
+  // Assenti finché non è applicata la migrazione 20261211000000_sedi.
+  owner_legal_address?: string | null;
+  /** null: coincide con la sede legale. */
+  owner_operating_address?: string | null;
   /** Aspetto del pannello; va letto con normalizeAppearance(). */
   admin_theme?: unknown;
 };

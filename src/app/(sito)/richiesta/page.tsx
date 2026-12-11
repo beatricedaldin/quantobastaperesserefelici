@@ -4,7 +4,10 @@ import { DisegnoCreazione, tinta } from '@/components/disegni';
 import { getActiveProducts, getSettings } from '@/lib/data/public';
 import { formatEuro } from '@/lib/format';
 
-export const metadata: Metadata = { title: 'Richiedi una creazione' };
+export const metadata: Metadata = {
+  title: 'Richiedi una creazione',
+  description: 'Scegli cosa vuoi far dipingere e raccontami la tua idea: ti ricontatto con prezzo e tempi.',
+};
 
 export default async function RichiestaPage() {
   const [settings, products] = await Promise.all([getSettings(), getActiveProducts()]);

@@ -3,7 +3,10 @@ import Link from 'next/link';
 import { EventCard } from '@/components/event-card';
 import { getUpcomingEvents } from '@/lib/data/public';
 
-export const metadata: Metadata = { title: 'Eventi e mercatini' };
+export const metadata: Metadata = {
+  title: 'Eventi e mercatini',
+  description: 'I prossimi mercatini ed eventi dove trovare le creazioni dipinte a mano di Quanto basta per essere felici.',
+};
 
 export default async function EventiPage() {
   const events = await getUpcomingEvents();

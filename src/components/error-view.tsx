@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect } from 'react';
 import { sendClientError } from './error-reporter';
 
@@ -14,14 +15,20 @@ export function ErrorView({ error, retry }: { error: unknown; retry: () => void 
 
   return (
     <div className="mx-auto max-w-lg px-4 py-16 text-center">
-      <h1 className="titolo-sezione">Qualcosa non ha funzionato</h1>
+      <h1 className="titolo-sezione">Houston, abbiamo un problema</h1>
       <p className="mt-4">
-        Riprova tra un attimo. Se il problema continua, scrivimi pure su Instagram o WhatsApp.
+        Qualche bit ha preso la strada sbagliata e la pagina è andata in crash. Prova a riavviare: se il problema persiste,
+        scrivimi su Instagram o WhatsApp e lancio la diagnostica.
       </p>
-      {digest && <p className="mt-2 text-xs text-inchiostro/70">Codice errore: {digest}</p>}
-      <button onClick={retry} className="btn-rosa mt-6">
-        Riprova
-      </button>
+      {digest && <p className="mt-2 text-xs text-inchiostro/70">Codice errore per la diagnostica: {digest}</p>}
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <button onClick={retry} className="btn-rosa">
+          Riavvia
+        </button>
+        <Link href="/" className="btn-bianco">
+          Torna alla home
+        </Link>
+      </div>
     </div>
   );
 }

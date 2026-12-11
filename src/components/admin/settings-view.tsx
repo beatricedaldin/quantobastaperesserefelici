@@ -90,8 +90,8 @@ export function SettingsView({
           <ActionForm action={actions.owner}>
             <FieldGroup title="Chi gestisce il sito">
               <p className="ak-muted">
-                Questi dati compaiono nella pagina privacy: la legge chiede che chi raccoglie i dati dei clienti sia
-                identificabile.
+                Questi dati compaiono nel piè di pagina del sito, nella privacy e nelle condizioni di vendita: la legge
+                chiede che chi vende e raccoglie i dati dei clienti sia identificabile.
               </p>
               {!s.owner_name && <Notice tone="warning">La pagina privacy non indica ancora il tuo nome: compilalo.</Notice>}
               <Field label="Nome e cognome (o nome dell'attività)">
@@ -103,6 +103,22 @@ export function SettingsView({
               <Field label="Comune">
                 <Input name="owner_city" defaultValue={s.owner_city ?? ''} autoComplete="address-level2" />
               </Field>
+              <Field label="Sede legale" help="Indirizzo completo, es. Via Roma 1, 50100 Firenze (FI)">
+                <Input name="owner_legal_address" defaultValue={s.owner_legal_address ?? ''} autoComplete="street-address" />
+              </Field>
+              {/* Il campo della sede operativa si nasconde via CSS quando l'interruttore è acceso: niente JS. */}
+              <div className="grid gap-4 [&:has([name=operating_same]:checked)_.sede-operativa]:hidden">
+                <Switch
+                  name="operating_same"
+                  label="La sede operativa coincide con la sede legale"
+                  defaultChecked={!s.owner_operating_address}
+                />
+                <div className="sede-operativa">
+                  <Field label="Sede operativa">
+                    <Input name="owner_operating_address" defaultValue={s.owner_operating_address ?? ''} autoComplete="off" />
+                  </Field>
+                </div>
+              </div>
             </FieldGroup>
           </ActionForm>
         )}

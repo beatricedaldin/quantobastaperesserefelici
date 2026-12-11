@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import { getSettings } from '@/lib/data/public';
 import { PHOTO_UPLOAD } from '@/lib/features';
+import { ownerSedi, taxIdLine } from '@/lib/legal';
 
-export const metadata: Metadata = { title: 'Informativa privacy' };
+export const metadata: Metadata = {
+  title: 'Informativa privacy',
+  description: 'Come tratto i dati di chi mi chiede una creazione: cosa raccolgo, perché, per quanto tempo e i tuoi diritti.',
+};
 
-const ULTIMO_AGGIORNAMENTO = '7 dicembre 2026';
+const ULTIMO_AGGIORNAMENTO = '11 dicembre 2026';
 
 export default async function PrivacyPage() {
   const s = await getSettings();
@@ -14,7 +18,8 @@ export default async function PrivacyPage() {
     s.instagram_handle && `Instagram @${s.instagram_handle}`,
   ].filter(Boolean);
   // Dati del titolare obbligatori per l'art. 13 GDPR (Impostazioni → Dati legali): le voci vuote non vengono mostrate.
-  const titolare = [s.owner_name, s.owner_tax_id && `C.F./P.IVA ${s.owner_tax_id}`, s.owner_city].filter(Boolean);
+  const sedi = ownerSedi(s);
+  const titolare = [s.owner_name, taxIdLine(s.owner_tax_id), sedi.legale ? `con sede in ${sedi.legale}` : s.owner_city].filter(Boolean);
 
   return (
     <article className="mx-auto max-w-2xl px-5 py-14 sm:py-20 [&_h2]:mt-10 [&_h2]:border-t [&_h2]:border-inchiostro/20 [&_h2]:pt-6 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-medium [&_li]:mt-1.5 [&_p]:mt-3 [&_p]:leading-relaxed [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
@@ -86,7 +91,7 @@ export default async function PrivacyPage() {
       <h2>Con chi li condivido</h2>
       <p>
         Non vendo né cedo i tuoi dati. Per far funzionare il sito mi appoggio a fornitori tecnici che li trattano per
-        mio conto come responsabili del trattamento: Vercel (hosting del sito), Supabase (database) e, per avvisarmi
+        mio conto come responsabili del trattamento: Vercel (hosting del sito e statistiche delle visite), Supabase (database) e, per avvisarmi
         delle nuove richieste via email, Resend. Questi fornitori possono conservare i dati anche fuori dall&apos;Unione
         europea, in particolare negli Stati Uniti. Il trasferimento avviene con le garanzie previste dal GDPR: decisione
         di adeguatezza (EU-U.S. Data Privacy Framework) o clausole contrattuali standard della Commissione europea.
@@ -103,8 +108,11 @@ export default async function PrivacyPage() {
 
       <h2 id="cookie">Cookie e dati tecnici</h2>
       <p>
-        Il sito non usa cookie di profilazione né strumenti di statistica sui visitatori, e i caratteri tipografici sono
-        caricati dal sito stesso, senza servizi esterni. L&apos;unico cookie è quello tecnico di accesso all&apos;area
+        Il sito non usa cookie di profilazione, e i caratteri tipografici sono caricati dal sito stesso, senza servizi
+        esterni. Per sapere quante persone visitano le pagine uso Vercel Web Analytics, che non usa cookie e non
+        riconosce i singoli visitatori: conta le visite in forma aggregata (pagina vista, paese, tipo di dispositivo e
+        browser), senza conservare l&apos;indirizzo IP. La base giuridica è il mio legittimo interesse a capire come
+        viene usato il sito (art. 6.1.f GDPR). L&apos;unico cookie è quello tecnico di accesso all&apos;area
         riservata, che riguarda solo me. Per bloccare gli invii automatici di spam il sito conserva per al massimo un
         giorno una versione cifrata dell&apos;indirizzo IP, da cui non si può risalire all&apos;indirizzo. In caso di
         malfunzionamento registra il tipo di browser usato, per poter correggere l&apos;errore.

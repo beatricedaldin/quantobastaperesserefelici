@@ -13,7 +13,8 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<'/richiesta/[slug]'>): Promise<Metadata> {
   const product = await getActiveProduct((await params).slug);
-  return { title: product ? `Richiedi: ${product.name}` : 'Richiedi una creazione' };
+  if (!product) return { title: 'Richiedi una creazione' };
+  return { title: `Richiedi: ${product.name}`, description: product.description || undefined };
 }
 
 export default async function ProductRequestPage({ params }: PageProps<'/richiesta/[slug]'>) {
